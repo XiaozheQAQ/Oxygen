@@ -1,0 +1,14 @@
+{
+  "n": 234,
+  "guard_replacements": 11,
+  "escalations": 6,
+  "uncertain": 12,
+  "temperature": 1.4882183074951172,
+  "allow_min": 0.9,
+  "other_min": 0.5,
+  "seconds": 284.39,
+  "peak_gpu_mib": 1536.5,
+  "adapter": "F:\\AI\\training\\Oxygen\\workspace\\exports\\oxygen\\adapter",
+  "guard": true,
+  "policy": true
+}

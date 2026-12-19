@@ -1,0 +1,11 @@
+{
+  "requested": 636,
+  "per_class": 120,
+  "accepted": {
+    "DENY": 123,
+    "CONFIRM": 125,
+    "NO_OP": 125,
+    "CHITCHAT_OR_OOV": 129,
+    "ALLOW": 118
+  }
+}
