@@ -1,0 +1,16 @@
+{
+  "n": 234,
+  "guard_replacements": 10,
+  "escalations": 5,
+  "uncertain": 12,
+  "temperature": 1.5077638737284529,
+  "allow_min": 0.9,
+  "other_min": 0.5,
+  "seconds": 32.51,
+  "policy": true,
+  "guard": true,
+  "transport": "llama-server",
+  "model": "exports\\oxygen\\gguf\\oxygen-1.7b-Q8_0.gguf",
+  "model_bytes": 1834426144,
+  "base_url": "http://127.0.0.1:18080"
+}
