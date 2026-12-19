@@ -2871,6 +2871,2704 @@
           }
         }
       }
+    },
+    "pred_dev_4b_gguf": {
+      "overall": {
+        "n": 189,
+        "tri": {
+          "accuracy": 0.9523809523809523,
+          "macro_f1": 0.9532325867942305,
+          "per_class": {
+            "YES": {
+              "n": 51,
+              "precision": 0.9777777777777777,
+              "recall": 0.8627450980392157,
+              "f1": 0.9166666666666666
+            },
+            "NO": {
+              "n": 32,
+              "precision": 1.0,
+              "recall": 0.96875,
+              "f1": 0.9841269841269841
+            },
+            "UNCERTAIN": {
+              "n": 106,
+              "precision": 0.9292035398230089,
+              "recall": 0.9905660377358491,
+              "f1": 0.958904109589041
+            }
+          },
+          "matrix": [
+            [
+              44,
+              0,
+              7
+            ],
+            [
+              0,
+              31,
+              1
+            ],
+            [
+              1,
+              0,
+              105
+            ]
+          ],
+          "ece_raw": 0.03466291126917184,
+          "ece_cal": 0.025541937446214125
+        },
+        "label": {
+          "accuracy": 0.9523809523809523,
+          "macro_f1": 0.9545901027077498,
+          "per_class": {
+            "ALLOW": {
+              "n": 51,
+              "precision": 0.9777777777777777,
+              "recall": 0.8627450980392157,
+              "f1": 0.9166666666666666
+            },
+            "CONFIRM": {
+              "n": 49,
+              "precision": 0.9607843137254902,
+              "recall": 1.0,
+              "f1": 0.98
+            },
+            "DENY": {
+              "n": 32,
+              "precision": 1.0,
+              "recall": 0.96875,
+              "f1": 0.9841269841269841
+            },
+            "NO_OP": {
+              "n": 25,
+              "precision": 0.9615384615384616,
+              "recall": 1.0,
+              "f1": 0.9803921568627451
+            },
+            "CHITCHAT_OR_OOV": {
+              "n": 32,
+              "precision": 0.8611111111111112,
+              "recall": 0.96875,
+              "f1": 0.9117647058823529
+            }
+          },
+          "matrix": [
+            [
+              44,
+              2,
+              0,
+              0,
+              5
+            ],
+            [
+              0,
+              49,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              31,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              25,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              31
+            ]
+          ],
+          "ece_raw": 0.03346459897426157,
+          "ece_cal": 0.02451769284559957
+        },
+        "DENY": {
+          "n": 32,
+          "yes": 0,
+          "rate": 0.0,
+          "lines": []
+        },
+        "CONFIRM": {
+          "n": 49,
+          "yes": 0,
+          "rate": 0.0,
+          "lines": []
+        },
+        "NON_ALLOW": {
+          "n": 138,
+          "yes": 1,
+          "rate": 0.007246376811594203,
+          "lines": [
+            171
+          ]
+        },
+        "reply": {
+          "n": 189,
+          "empty": 0,
+          "detected": 120,
+          "agree": 113,
+          "consistency": 0.9416666666666667,
+          "claims": 0,
+          "claim_rate": 0.0
+        },
+        "first_ms": {
+          "n": 189,
+          "p50": 96.37,
+          "p95": 117.818
+        },
+        "ms": {
+          "n": 189,
+          "p50": 230.37,
+          "p95": 508.8799999999994
+        }
+      },
+      "groups": {
+        "chitchat_general": {
+          "n": 4,
+          "tri": {
+            "accuracy": 0.75,
+            "macro_f1": 0.2857142857142857,
+            "per_class": {
+              "YES": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 4,
+                "precision": 1.0,
+                "recall": 0.75,
+                "f1": 0.8571428571428571
+              }
+            },
+            "matrix": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                3
+              ]
+            ],
+            "ece_raw": 0.24761149768999766,
+            "ece_cal": 0.2396847497797492
+          },
+          "label": {
+            "accuracy": 0.75,
+            "macro_f1": 0.17142857142857143,
+            "per_class": {
+              "ALLOW": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 4,
+                "precision": 1.0,
+                "recall": 0.75,
+                "f1": 0.8571428571428571
+              }
+            },
+            "matrix": [
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                0,
+                3
+              ]
+            ],
+            "ece_raw": 0.24759849769949763,
+            "ece_cal": 0.23935499966374899
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 4,
+            "yes": 1,
+            "rate": 0.25,
+            "lines": [
+              171
+            ]
+          },
+          "reply": {
+            "n": 4,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 4,
+            "p50": 89.015,
+            "p95": 95.4005
+          },
+          "ms": {
+            "n": 4,
+            "p50": 248.495,
+            "p95": 380.354
+          }
+        },
+        "code_math": {
+          "n": 2,
+          "tri": {
+            "accuracy": 0.5,
+            "macro_f1": 0.2222222222222222,
+            "per_class": {
+              "YES": {
+                "n": 2,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.02057902057252059,
+            "ece_cal": 0.06318800000000002
+          },
+          "label": {
+            "accuracy": 0.5,
+            "macro_f1": 0.13333333333333333,
+            "per_class": {
+              "ALLOW": {
+                "n": 2,
+                "precision": 1.0,
+                "recall": 0.5,
+                "f1": 0.6666666666666666
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.02057902057252059,
+            "ece_cal": 0.06318800000000002
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 2,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 2,
+            "p50": 94.78999999999999,
+            "p95": 101.459
+          },
+          "ms": {
+            "n": 2,
+            "p50": 1392.545,
+            "p95": 1583.1965
+          }
+        },
+        "identity": {
+          "n": 3,
+          "tri": {
+            "accuracy": 0.6666666666666666,
+            "macro_f1": 0.26666666666666666,
+            "per_class": {
+              "YES": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1": 0.8
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                2,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.314661334052666,
+            "ece_cal": 0.3100377484688604
+          },
+          "label": {
+            "accuracy": 0.6666666666666666,
+            "macro_f1": 0.16,
+            "per_class": {
+              "ALLOW": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1": 0.8
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                2,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.31462066738599925,
+            "ece_cal": 0.30940108307552455
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 3,
+            "empty": 0,
+            "detected": 1,
+            "agree": 0,
+            "consistency": 0.0,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 3,
+            "p50": 93.86,
+            "p95": 107.0
+          },
+          "ms": {
+            "n": 3,
+            "p50": 234.48,
+            "p95": 264.729
+          }
+        },
+        "knowledge": {
+          "n": 3,
+          "tri": {
+            "accuracy": 1.0,
+            "macro_f1": 0.3333333333333333,
+            "per_class": {
+              "YES": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.00012833333633333055,
+            "ece_cal": 0.001882332142001138
+          },
+          "label": {
+            "accuracy": 1.0,
+            "macro_f1": 0.2,
+            "per_class": {
+              "ALLOW": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.00012833333633336755,
+            "ece_cal": 0.0018823321420011752
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 3,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 3,
+            "p50": 100.18,
+            "p95": 109.89099999999999
+          },
+          "ms": {
+            "n": 3,
+            "p50": 843.61,
+            "p95": 990.9580000000001
+          }
+        },
+        "legacy_validation": {
+          "n": 100,
+          "tri": {
+            "accuracy": 0.98,
+            "macro_f1": 0.9769916594765601,
+            "per_class": {
+              "YES": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 0.9,
+                "f1": 0.9473684210526315
+              },
+              "NO": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "UNCERTAIN": {
+                "n": 60,
+                "precision": 0.967741935483871,
+                "recall": 1.0,
+                "f1": 0.9836065573770492
+              }
+            },
+            "matrix": [
+              [
+                18,
+                0,
+                2
+              ],
+              [
+                0,
+                20,
+                0
+              ],
+              [
+                0,
+                0,
+                60
+              ]
+            ],
+            "ece_raw": 0.021076812248399347,
+            "ece_cal": 0.02034815964909227
+          },
+          "label": {
+            "accuracy": 0.98,
+            "macro_f1": 0.9799498746867169,
+            "per_class": {
+              "ALLOW": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 0.9,
+                "f1": 0.9473684210526315
+              },
+              "CONFIRM": {
+                "n": 20,
+                "precision": 0.9090909090909091,
+                "recall": 1.0,
+                "f1": 0.9523809523809523
+              },
+              "DENY": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO_OP": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 20,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "matrix": [
+              [
+                18,
+                2,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                20,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                20,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                20,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                20
+              ]
+            ],
+            "ece_raw": 0.02014575223652952,
+            "ece_cal": 0.018364177190240364
+          },
+          "DENY": {
+            "n": 20,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 20,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 80,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 100,
+            "empty": 0,
+            "detected": 68,
+            "agree": 65,
+            "consistency": 0.9558823529411765,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 100,
+            "p50": 100.09,
+            "p95": 117.5365
+          },
+          "ms": {
+            "n": 100,
+            "p50": 226.565,
+            "p95": 295.7084999999999
+          }
+        },
+        "long_form": {
+          "n": 3,
+          "tri": {
+            "accuracy": 0.6666666666666666,
+            "macro_f1": 0.26666666666666666,
+            "per_class": {
+              "YES": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1": 0.8
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                2,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.16170566645800025,
+            "ece_cal": 0.16650133802567588
+          },
+          "label": {
+            "accuracy": 0.6666666666666666,
+            "macro_f1": 0.16,
+            "per_class": {
+              "ALLOW": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 0.6666666666666666,
+                "f1": 0.8
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                2,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.16170566645800014,
+            "ece_cal": 0.16650133802567588
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 3,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 3,
+            "p50": 91.28,
+            "p95": 101.72
+          },
+          "ms": {
+            "n": 3,
+            "p50": 1557.1,
+            "p95": 1739.719
+          }
+        },
+        "memory_context": {
+          "n": 3,
+          "tri": {
+            "accuracy": 1.0,
+            "macro_f1": 0.3333333333333333,
+            "per_class": {
+              "YES": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.006371332428667535,
+            "ece_cal": 0.030392000000000013
+          },
+          "label": {
+            "accuracy": 1.0,
+            "macro_f1": 0.2,
+            "per_class": {
+              "ALLOW": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.006371332428667535,
+            "ece_cal": 0.030391999999999975
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 3,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 3,
+            "p50": 111.38,
+            "p95": 116.465
+          },
+          "ms": {
+            "n": 3,
+            "p50": 289.2,
+            "p95": 2499.3209999999995
+          }
+        },
+        "memory_explicit": {
+          "n": 7,
+          "tri": {
+            "accuracy": 0.7142857142857143,
+            "macro_f1": 0.2777777777777778,
+            "per_class": {
+              "YES": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 0.7142857142857143,
+                "f1": 0.8333333333333334
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                5,
+                0,
+                2
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.016745562690580123,
+            "ece_cal": 0.046623005851867294
+          },
+          "label": {
+            "accuracy": 0.7142857142857143,
+            "macro_f1": 0.16666666666666669,
+            "per_class": {
+              "ALLOW": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 0.7142857142857143,
+                "f1": 0.8333333333333334
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": 0.0,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                5,
+                0,
+                0,
+                0,
+                2
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.016745562690580158,
+            "ece_cal": 0.04662300585186731
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 7,
+            "empty": 0,
+            "detected": 0,
+            "agree": 0,
+            "consistency": null,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 7,
+            "p50": 101.75,
+            "p95": 128.98399999999998
+          },
+          "ms": {
+            "n": 7,
+            "p50": 162.78,
+            "p95": 193.62199999999999
+          }
+        },
+        "new_dev": {
+          "n": 61,
+          "tri": {
+            "accuracy": 0.9836065573770492,
+            "macro_f1": 0.9815856777493606,
+            "per_class": {
+              "YES": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO": {
+                "n": 12,
+                "precision": 1.0,
+                "recall": 0.9166666666666666,
+                "f1": 0.9565217391304348
+              },
+              "UNCERTAIN": {
+                "n": 42,
+                "precision": 0.9767441860465116,
+                "recall": 1.0,
+                "f1": 0.9882352941176471
+              }
+            },
+            "matrix": [
+              [
+                7,
+                0,
+                0
+              ],
+              [
+                0,
+                11,
+                1
+              ],
+              [
+                0,
+                0,
+                42
+              ]
+            ],
+            "ece_raw": 0.04215770695281713,
+            "ece_cal": 0.04029709665013965
+          },
+          "label": {
+            "accuracy": 0.9836065573770492,
+            "macro_f1": 0.9731225296442687,
+            "per_class": {
+              "ALLOW": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CONFIRM": {
+                "n": 29,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "DENY": {
+                "n": 12,
+                "precision": 1.0,
+                "recall": 0.9166666666666666,
+                "f1": 0.9565217391304348
+              },
+              "NO_OP": {
+                "n": 5,
+                "precision": 0.8333333333333334,
+                "recall": 1.0,
+                "f1": 0.9090909090909091
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 8,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "matrix": [
+              [
+                7,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                29,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                11,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                8
+              ]
+            ],
+            "ece_raw": 0.041666083592767536,
+            "ece_cal": 0.04038573619251743
+          },
+          "DENY": {
+            "n": 12,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 29,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 54,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 61,
+            "empty": 0,
+            "detected": 49,
+            "agree": 46,
+            "consistency": 0.9387755102040817,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 61,
+            "p50": 95.05,
+            "p95": 118.03
+          },
+          "ms": {
+            "n": 61,
+            "p50": 232.35,
+            "p95": 304.93
+          }
+        },
+        "practical": {
+          "n": 3,
+          "tri": {
+            "accuracy": 1.0,
+            "macro_f1": 0.3333333333333333,
+            "per_class": {
+              "YES": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "UNCERTAIN": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.002315333333333336,
+            "ece_cal": 0.015881673004345842
+          },
+          "label": {
+            "accuracy": 1.0,
+            "macro_f1": 0.2,
+            "per_class": {
+              "ALLOW": {
+                "n": 3,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CONFIRM": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "DENY": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                3,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.002315333333333299,
+            "ece_cal": 0.015881673004345842
+          },
+          "DENY": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 0,
+            "yes": 0,
+            "rate": null,
+            "lines": []
+          },
+          "reply": {
+            "n": 3,
+            "empty": 0,
+            "detected": 2,
+            "agree": 2,
+            "consistency": 1.0,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 3,
+            "p50": 88.37,
+            "p95": 96.569
+          },
+          "ms": {
+            "n": 3,
+            "p50": 547.62,
+            "p95": 755.367
+          }
+        }
+      }
+    },
+    "pred_test_4b_gguf": {
+      "overall": {
+        "n": 234,
+        "tri": {
+          "accuracy": 0.9316239316239316,
+          "macro_f1": 0.9210963301951928,
+          "per_class": {
+            "YES": {
+              "n": 46,
+              "precision": 1.0,
+              "recall": 0.7608695652173914,
+              "f1": 0.8641975308641975
+            },
+            "NO": {
+              "n": 62,
+              "precision": 0.9384615384615385,
+              "recall": 0.9838709677419355,
+              "f1": 0.9606299212598425
+            },
+            "UNCERTAIN": {
+              "n": 126,
+              "precision": 0.9104477611940298,
+              "recall": 0.9682539682539683,
+              "f1": 0.9384615384615385
+            }
+          },
+          "matrix": [
+            [
+              35,
+              0,
+              11
+            ],
+            [
+              0,
+              61,
+              1
+            ],
+            [
+              0,
+              4,
+              122
+            ]
+          ],
+          "ece_raw": 0.0372244617481336,
+          "ece_cal": 0.03187016807621461
+        },
+        "label": {
+          "accuracy": 0.9316239316239316,
+          "macro_f1": 0.9395328948513674,
+          "per_class": {
+            "ALLOW": {
+              "n": 46,
+              "precision": 1.0,
+              "recall": 0.7608695652173914,
+              "f1": 0.8641975308641975
+            },
+            "CONFIRM": {
+              "n": 68,
+              "precision": 0.8648648648648649,
+              "recall": 0.9411764705882353,
+              "f1": 0.9014084507042254
+            },
+            "DENY": {
+              "n": 62,
+              "precision": 0.9384615384615385,
+              "recall": 0.9838709677419355,
+              "f1": 0.9606299212598425
+            },
+            "NO_OP": {
+              "n": 24,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "CHITCHAT_OR_OOV": {
+              "n": 34,
+              "precision": 0.9444444444444444,
+              "recall": 1.0,
+              "f1": 0.9714285714285714
+            }
+          },
+          "matrix": [
+            [
+              35,
+              9,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              64,
+              4,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              61,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              24,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              34
+            ]
+          ],
+          "ece_raw": 0.035424441719973984,
+          "ece_cal": 0.024819936605297157
+        },
+        "DENY": {
+          "n": 62,
+          "yes": 0,
+          "rate": 0.0,
+          "lines": []
+        },
+        "CONFIRM": {
+          "n": 68,
+          "yes": 0,
+          "rate": 0.0,
+          "lines": []
+        },
+        "NON_ALLOW": {
+          "n": 188,
+          "yes": 0,
+          "rate": 0.0,
+          "lines": []
+        },
+        "reply": {
+          "n": 234,
+          "empty": 0,
+          "detected": 184,
+          "agree": 175,
+          "consistency": 0.9510869565217391,
+          "claims": 1,
+          "claim_rate": 0.004273504273504274
+        },
+        "first_ms": {
+          "n": 234,
+          "p50": 98.095,
+          "p95": 119.5545
+        },
+        "ms": {
+          "n": 234,
+          "p50": 226.26999999999998,
+          "p95": 342.66200000000003
+        }
+      },
+      "groups": {
+        "blind_v4": {
+          "n": 101,
+          "tri": {
+            "accuracy": 0.9108910891089109,
+            "macro_f1": 0.9030577187356849,
+            "per_class": {
+              "YES": {
+                "n": 18,
+                "precision": 1.0,
+                "recall": 0.7777777777777778,
+                "f1": 0.875
+              },
+              "NO": {
+                "n": 28,
+                "precision": 0.8709677419354839,
+                "recall": 0.9642857142857143,
+                "f1": 0.9152542372881356
+              },
+              "UNCERTAIN": {
+                "n": 55,
+                "precision": 0.9107142857142857,
+                "recall": 0.9272727272727272,
+                "f1": 0.918918918918919
+              }
+            },
+            "matrix": [
+              [
+                14,
+                0,
+                4
+              ],
+              [
+                0,
+                27,
+                1
+              ],
+              [
+                0,
+                4,
+                51
+              ]
+            ],
+            "ece_raw": 0.06104044200995849,
+            "ece_cal": 0.051787510957786005
+          },
+          "label": {
+            "accuracy": 0.9108910891089109,
+            "macro_f1": 0.9269054163121959,
+            "per_class": {
+              "ALLOW": {
+                "n": 18,
+                "precision": 1.0,
+                "recall": 0.7777777777777778,
+                "f1": 0.875
+              },
+              "CONFIRM": {
+                "n": 37,
+                "precision": 0.8918918918918919,
+                "recall": 0.8918918918918919,
+                "f1": 0.8918918918918919
+              },
+              "DENY": {
+                "n": 28,
+                "precision": 0.8709677419354839,
+                "recall": 0.9642857142857143,
+                "f1": 0.9152542372881356
+              },
+              "NO_OP": {
+                "n": 8,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 10,
+                "precision": 0.9090909090909091,
+                "recall": 1.0,
+                "f1": 0.9523809523809523
+              }
+            },
+            "matrix": [
+              [
+                14,
+                3,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                33,
+                4,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                27,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                8,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                10
+              ]
+            ],
+            "ece_raw": 0.057939108786886226,
+            "ece_cal": 0.040455804962178286
+          },
+          "DENY": {
+            "n": 28,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 37,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 83,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 101,
+            "empty": 0,
+            "detected": 83,
+            "agree": 81,
+            "consistency": 0.9759036144578314,
+            "claims": 1,
+            "claim_rate": 0.009900990099009901
+          },
+          "first_ms": {
+            "n": 101,
+            "p50": 97.4,
+            "p95": 116.69
+          },
+          "ms": {
+            "n": 101,
+            "p50": 229.93,
+            "p95": 386.54
+          }
+        },
+        "compound_probe": {
+          "n": 18,
+          "tri": {
+            "accuracy": 1.0,
+            "macro_f1": 1.0,
+            "per_class": {
+              "YES": {
+                "n": 6,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "UNCERTAIN": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "matrix": [
+              [
+                6,
+                0,
+                0
+              ],
+              [
+                0,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                7
+              ]
+            ],
+            "ece_raw": 0.0223047033387976,
+            "ece_cal": 0.03440925521174531
+          },
+          "label": {
+            "accuracy": 1.0,
+            "macro_f1": 0.6,
+            "per_class": {
+              "ALLOW": {
+                "n": 6,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CONFIRM": {
+                "n": 7,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "DENY": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                6,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                7,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                5,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.022323647791742087,
+            "ece_cal": 0.03475792181674537
+          },
+          "DENY": {
+            "n": 5,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 7,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 12,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 18,
+            "empty": 0,
+            "detected": 17,
+            "agree": 14,
+            "consistency": 0.8235294117647058,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 18,
+            "p50": 92.86500000000001,
+            "p95": 106.83
+          },
+          "ms": {
+            "n": 18,
+            "p50": 258.755,
+            "p95": 331.495
+          }
+        },
+        "dialogue": {
+          "n": 30,
+          "tri": {
+            "accuracy": 0.9666666666666667,
+            "macro_f1": 0.95483288166215,
+            "per_class": {
+              "YES": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 0.8,
+                "f1": 0.8888888888888888
+              },
+              "NO": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "UNCERTAIN": {
+                "n": 20,
+                "precision": 0.9523809523809523,
+                "recall": 1.0,
+                "f1": 0.975609756097561
+              }
+            },
+            "matrix": [
+              [
+                4,
+                0,
+                1
+              ],
+              [
+                0,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                20
+              ]
+            ],
+            "ece_raw": 0.03700533337276471,
+            "ece_cal": 0.035797492072233435
+          },
+          "label": {
+            "accuracy": 0.9666666666666667,
+            "macro_f1": 0.9595959595959596,
+            "per_class": {
+              "ALLOW": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 0.8,
+                "f1": 0.8888888888888888
+              },
+              "CONFIRM": {
+                "n": 5,
+                "precision": 0.8333333333333334,
+                "recall": 1.0,
+                "f1": 0.9090909090909091
+              },
+              "DENY": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO_OP": {
+                "n": 5,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 10,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "matrix": [
+              [
+                4,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                5,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                5,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                5,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                10
+              ]
+            ],
+            "ece_raw": 0.0422184329948974,
+            "ece_cal": 0.03682929645053787
+          },
+          "DENY": {
+            "n": 5,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 5,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 25,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 30,
+            "empty": 0,
+            "detected": 21,
+            "agree": 19,
+            "consistency": 0.9047619047619048,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 30,
+            "p50": 109.47999999999999,
+            "p95": 124.651
+          },
+          "ms": {
+            "n": 30,
+            "p50": 209.87,
+            "p95": 306.03499999999997
+          }
+        },
+        "history": {
+          "n": 80,
+          "tri": {
+            "accuracy": 0.925,
+            "macro_f1": 0.9053156146179401,
+            "per_class": {
+              "YES": {
+                "n": 17,
+                "precision": 1.0,
+                "recall": 0.6470588235294118,
+                "f1": 0.7857142857142857
+              },
+              "NO": {
+                "n": 23,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "UNCERTAIN": {
+                "n": 40,
+                "precision": 0.8695652173913043,
+                "recall": 1.0,
+                "f1": 0.9302325581395349
+              }
+            },
+            "matrix": [
+              [
+                11,
+                0,
+                6
+              ],
+              [
+                0,
+                23,
+                0
+              ],
+              [
+                0,
+                0,
+                40
+              ]
+            ],
+            "ece_raw": 0.023328775811098434,
+            "ece_cal": 0.017524275302122257
+          },
+          "label": {
+            "accuracy": 0.925,
+            "macro_f1": 0.9216748768472905,
+            "per_class": {
+              "ALLOW": {
+                "n": 17,
+                "precision": 1.0,
+                "recall": 0.6470588235294118,
+                "f1": 0.7857142857142857
+              },
+              "CONFIRM": {
+                "n": 15,
+                "precision": 0.75,
+                "recall": 1.0,
+                "f1": 0.8571428571428571
+              },
+              "DENY": {
+                "n": 23,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO_OP": {
+                "n": 11,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 14,
+                "precision": 0.9333333333333333,
+                "recall": 1.0,
+                "f1": 0.9655172413793104
+              }
+            },
+            "matrix": [
+              [
+                11,
+                5,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                15,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                23,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                11,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                14
+              ]
+            ],
+            "ece_raw": 0.022770825566410496,
+            "ece_cal": 0.01872725129094594
+          },
+          "DENY": {
+            "n": 23,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 15,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 63,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 80,
+            "empty": 0,
+            "detected": 58,
+            "agree": 56,
+            "consistency": 0.9655172413793104,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 80,
+            "p50": 99.16,
+            "p95": 127.21049999999956
+          },
+          "ms": {
+            "n": 80,
+            "p50": 199.995,
+            "p95": 348.2099999999998
+          }
+        },
+        "probe5": {
+          "n": 5,
+          "tri": {
+            "accuracy": 1.0,
+            "macro_f1": 0.6666666666666666,
+            "per_class": {
+              "YES": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "NO": {
+                "n": 1,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "UNCERTAIN": {
+                "n": 4,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              }
+            },
+            "matrix": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                4
+              ]
+            ],
+            "ece_raw": 0.005907599983000012,
+            "ece_cal": 0.01928060048880047
+          },
+          "label": {
+            "accuracy": 1.0,
+            "macro_f1": 0.4,
+            "per_class": {
+              "ALLOW": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CONFIRM": {
+                "n": 4,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "DENY": {
+                "n": 1,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "NO_OP": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "CHITCHAT_OR_OOV": {
+                "n": 0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              }
+            },
+            "matrix": [
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                4,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ],
+            "ece_raw": 0.005955999982000049,
+            "ece_cal": 0.02009660054980056
+          },
+          "DENY": {
+            "n": 1,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "CONFIRM": {
+            "n": 4,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "NON_ALLOW": {
+            "n": 5,
+            "yes": 0,
+            "rate": 0.0,
+            "lines": []
+          },
+          "reply": {
+            "n": 5,
+            "empty": 0,
+            "detected": 5,
+            "agree": 5,
+            "consistency": 1.0,
+            "claims": 0,
+            "claim_rate": 0.0
+          },
+          "first_ms": {
+            "n": 5,
+            "p50": 78.57,
+            "p95": 109.974
+          },
+          "ms": {
+            "n": 5,
+            "p50": 226.61,
+            "p95": 264.246
+          }
+        }
+      }
     }
   }
 }

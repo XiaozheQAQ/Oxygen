@@ -1,0 +1,55 @@
+{
+  "seed": 4242,
+  "epoch": 1,
+  "config": {
+    "temperature": 1.3761529922485352,
+    "dev_nll": 0.09858899563550949,
+    "dev_acc": 0.9629629850387573,
+    "allow_min": 0.9,
+    "other_min": 0.5,
+    "dev_acc_orig": 0.9689440727233887,
+    "dev_acc_general": 0.9285714030265808,
+    "dev_acc_combined": 0.9629629850387573
+  },
+  "base": {
+    "temperature": 10.0,
+    "dev_nll": 1.3814537525177002,
+    "dev_acc": 0.44973546266555786,
+    "allow_min": 0.9,
+    "other_min": 0.5,
+    "dev_acc_orig": 0.3788819909095764,
+    "dev_acc_general": 0.8571428656578064,
+    "dev_acc_combined": 0.44973546266555786
+  },
+  "steps": 193,
+  "train_count": 3078,
+  "reply_rows": 831,
+  "batch": 16,
+  "micro": 4,
+  "lr": 0.0001,
+  "rank": 16,
+  "alpha": 32,
+  "target_modules": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj"
+  ],
+  "max_len": 640,
+  "reply_coef": 0.5,
+  "history": [
+    {
+      "epoch": 1,
+      "temperature": 1.3761529922485352,
+      "dev_nll": 0.09858899563550949,
+      "dev_acc": 0.9629629850387573,
+      "allow_min": 0.9,
+      "other_min": 0.5,
+      "dev_acc_orig": 0.9689440727233887,
+      "dev_acc_general": 0.9285714030265808,
+      "dev_acc_combined": 0.9629629850387573
+    }
+  ],
+  "peak_gpu_mib": 4288.7646484375,
+  "seconds": 515.4060000000027
+}

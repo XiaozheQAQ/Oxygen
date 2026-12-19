@@ -1,0 +1,18 @@
+{
+  "n": 189,
+  "guard_replacements": 1,
+  "escalations": 1,
+  "uncertain": 7,
+  "temperature": 1.4125375446227544,
+  "allow_min": 0.9,
+  "other_min": 0.5,
+  "seconds": 54.71,
+  "policy": true,
+  "guard": true,
+  "guard_version": "v2",
+  "tokenizer": "F:\\AI\\training\\Oxygen\\workspace\\models\\student4b",
+  "transport": "llama-server",
+  "model": "exports\\oxygen4b\\gguf\\oxygen-4b-Q8_0.gguf",
+  "model_bytes": 4280403328,
+  "base_url": "http://127.0.0.1:18080"
+}

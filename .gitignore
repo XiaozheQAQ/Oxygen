@@ -18,4 +18,5 @@ workspace/eval/*.jsonl
 workspace/eval/*.tmp
 workspace/eval/errors.md
 workspace/eval/*.log
+workspace/memory/
 *.part

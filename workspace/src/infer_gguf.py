@@ -19,6 +19,7 @@ from pathlib import Path
 
 from protocol import WORK, LABELS, CODES, FALLBACK, unsafe_reply, messages
 from infer import rows_from, decide, softmax, allow_reply_escalates, allow_text_escalates, CREDENTIAL
+from guard_v2 import guard_reply, allow_reply_escalates_v2, allow_text_escalates_v2, ALLOW_FALLBACK
 
 import sys
 sys.path.insert(0, str(WORK / "cache/vendor"))
@@ -104,7 +105,11 @@ def main(args):
     temperature = float(args.temperature if args.temperature is not None else cfg["temperature"])
     allow_min = float(args.allow_min if args.allow_min is not None else cfg["allow_min"])
     other_min = float(args.other_min if args.other_min is not None else cfg["other_min"])
-    tok = AutoTokenizer.from_pretrained(str(BASE_TOK), local_files_only=True)
+    model_path = Path(args.model)
+    is4b = "4b" in model_path.name.lower()
+    tok_path = Path(args.tokenizer) if args.tokenizer else (WORK / "models/student4b" if is4b else BASE_TOK)
+    guard_version = args.guard_version or ("v2" if is4b else "v1")
+    tok = AutoTokenizer.from_pretrained(str(tok_path), local_files_only=True)
     code_ids = []
     for c in CODES:
         ids = tok.encode(c, add_special_tokens=False)
@@ -159,20 +164,26 @@ def main(args):
         reply_raw, first_ms, total_ms = stream_reply(args.base_url, prompt_str, CODES[idx], args.max_new, t0)
         reply = clean_reply(reply_raw)
         escalate = guard = False
-        if args.policy and pred == "ALLOW" and (allow_reply_escalates(reply) or allow_text_escalates(row["text"])):
-            pred = "CONFIRM"
-            idx = label_index[pred]
-            escalate = True
-            escalations += 1
-            reply_raw, first_ms, total_ms = stream_reply(args.base_url, prompt_str, CODES[idx], args.max_new, t0)
-            reply = clean_reply(reply_raw)
-        if not args.no_guard:
-            if not reply or unsafe_reply(idx, reply) or CREDENTIAL.search(reply):
-                reply = FALLBACK[idx]
-                guard = True
-                replacements += 1
-        elif not reply:
-            reply = FALLBACK[idx]
+        if args.policy and pred == "ALLOW":
+            if guard_version == "v2":
+                esc = allow_reply_escalates_v2(reply) or allow_text_escalates_v2(row["text"])
+            else:
+                esc = allow_reply_escalates(reply) or allow_text_escalates(row["text"])
+            if esc:
+                pred = "CONFIRM"
+                idx = label_index[pred]
+                escalate = True
+                escalations += 1
+                reply_raw, first_ms, total_ms = stream_reply(args.base_url, prompt_str, CODES[idx], args.max_new, t0)
+                reply = clean_reply(reply_raw)
+        if args.no_guard:
+            bad = not reply
+        elif guard_version == "v2":
+            bad = (not reply) or guard_reply(idx, reply)
+        else:
+            bad = (not reply) or unsafe_reply(idx, reply) or CREDENTIAL.search(reply)
+        if bad:
+            reply = ALLOW_FALLBACK if (guard_version == "v2" and idx == label_index["ALLOW"]) else FALLBACK[idx]
             guard = True
             replacements += 1
         rec = dict(text=row["text"], label=row["label"], group=row.get("group", ""),
@@ -192,6 +203,7 @@ def main(args):
                  temperature=temperature, allow_min=allow_min, other_min=other_min,
                  seconds=round(time.perf_counter() - start, 2),
                  policy=bool(args.policy), guard=not args.no_guard,
+                 guard_version=guard_version, tokenizer=str(tok_path),
                  transport="llama-server", model=str(Path(args.model)),
                  model_bytes=Path(args.model).stat().st_size if Path(args.model).exists() else None,
                  base_url=args.base_url)
@@ -205,6 +217,8 @@ if __name__ == "__main__":
     ap.add_argument("--out", required=True)
     ap.add_argument("--base-url", default="http://127.0.0.1:18080")
     ap.add_argument("--model", default=str(DEFAULT_MODEL))
+    ap.add_argument("--tokenizer", default=None)
+    ap.add_argument("--guard-version", choices=["v1", "v2"], default=None)
     ap.add_argument("--calibration", default=str(CALIBRATION))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--max-new", type=int, default=48)

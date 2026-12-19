@@ -20,7 +20,10 @@ from transformers import AutoTokenizer
 
 
 def main(args):
-    tok = AutoTokenizer.from_pretrained(str(BASE_TOK), local_files_only=True)
+    mp = Path(args.model)
+    tok_path = Path(args.tokenizer) if args.tokenizer else (
+        WORK / "models/student4b" if "4b" in mp.name.lower() else BASE_TOK)
+    tok = AutoTokenizer.from_pretrained(str(tok_path), local_files_only=True)
     code_ids = [tok.encode(c, add_special_tokens=False)[0] for c in CODES]
     rows = list(rows_from(args.data))
     raws, gold = [], []
@@ -58,6 +61,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/dev.jsonl")
     ap.add_argument("--model", default="exports/oxygen/gguf/oxygen-1.7b-Q8_0.gguf")
+    ap.add_argument("--tokenizer", default=None)
     ap.add_argument("--out", default="exports/oxygen/gguf/calibration.json")
     ap.add_argument("--base-url", default="http://127.0.0.1:18080")
     args = ap.parse_args()
