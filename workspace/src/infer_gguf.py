@@ -13,6 +13,7 @@ greedy, with the same safety policy as infer.py.
 import argparse
 import json
 import math
+import re
 import time
 import urllib.request
 from pathlib import Path
@@ -76,11 +77,12 @@ def stream_reply(base_url, prompt_str, code_letter, max_new, t0):
 
 
 def clean_reply(raw):
-    s = raw.lstrip("\r\n")
-    if s and s[0] in CODES:
-        s = s[1:]
-    if "\n" in s:
-        s = s.split("\n", 1)[1]
+    """Strip only an explicit decision-code prefix such as 'B\\n' or 'B:'.
+    Never strip a leading letter from ordinary text like 'BFS...'."""
+    s = raw.lstrip("\r\n \t")
+    m = re.match(r"^[A-E][ \t]*[\n:：]\s*", s)
+    if m:
+        s = s[m.end():]
     return s.strip()
 
 
