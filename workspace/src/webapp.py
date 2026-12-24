@@ -16,6 +16,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socket
 import sys
 import threading
@@ -42,13 +43,34 @@ SETTINGS_FILE = MEMORY_DIR / "web_settings.json"
 BASE_4B = WORK / "models/student4b"
 BASE_17B = WORK / "models/student"
 DEFAULT_OFFICE_MODEL = WORK / "exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf"
+DEFAULT_AGENT_MODEL = WORK / "exports/oxygen4b_agent/gguf/oxygen-4b-agent-Q8_0.gguf"
+WORK_DIR = WORK / "work"
+
+CODE_PROMPT = (
+    "你是 Oxygen 编码助手，擅长写出正确、完整、可直接运行的中文注释代码。\n"
+    "回答原则:\n"
+    "1. 先用一两句话说明思路，再给出完整代码，代码放在 Markdown 代码块中并标注语言。\n"
+    "2. 代码要处理边界情况，变量命名清晰，必要时补充简短的使用示例。\n"
+    "3. 不确定时说明假设，不要编造不存在的 API；不要声称已经执行或修改了用户文件。\n"
+    "4. 只输出文字和代码，不执行任何系统或文件操作。"
+)
+TEXT_EXTENSIONS = {".txt", ".md", ".py", ".js", ".ts", ".html", ".css", ".json", ".csv",
+                   ".xml", ".yaml", ".yml", ".ini", ".log", ".bat", ".cmd", ".ps1",
+                   ".sql", ".toml", ".sh"}
+SYSTEM_ROOTS = {"c:\\", "c:\\windows", "c:\\program files", "c:\\program files (x86)",
+                "c:\\users\\all users", "c:\\users\\default", "c:\\users\\public\\desktop"}
+BLOCKED_ROOTS = {"c:\\windows", "c:\\program files", "c:\\program files (x86)",
+                 "c:\\programdata", "c:\\system volume information", "c:\\$recycle.bin"}
 
 
 def available_web_models():
     raw = [
+        dict(key="agent4b", name="Oxygen 4B 智能体版 Q8_0",
+             path=DEFAULT_AGENT_MODEL, tokenizer=BASE_4B,
+             desc="办公文件 + Markdown/HTML/ZIP + 编码特调, 兼顾知识问答", badge="推荐"),
         dict(key="office4b", name="Oxygen 4B 办公版 Q8_0",
              path=DEFAULT_OFFICE_MODEL, tokenizer=BASE_4B,
-             desc="精调: Word/PPT/Excel 文档生成, 兼顾知识问答", badge="办公"),
+             desc="上一版办公精调模型", badge="办公"),
         dict(key="4b", name="Oxygen 4B 小百科 Q8_0",
              path=WORK / "exports/oxygen4b/gguf/oxygen-4b-Q8_0.gguf", tokenizer=BASE_4B,
              desc="通用知识问答, 长回复", badge="百科"),
@@ -188,6 +210,42 @@ def sanitize_history(messages):
     return out
 
 
+def _is_blocked_root(path):
+    p = str(Path(path).resolve()).lower().rstrip("\\/")
+    for blocked in BLOCKED_ROOTS:
+        b = blocked.lower().rstrip("\\/")
+        if p == b or p.startswith(b + "\\") or p.startswith(b + "/"):
+            return True
+    return p in {"c:", "c:\\", "/", "\\"}
+
+
+def _safe_join(root, rel):
+    root = Path(root).resolve()
+    rel = (rel or "").strip().replace("\\", "/")
+    if rel.startswith("/") or re.match(r"^[A-Za-z]:", rel):
+        raise ValueError("路径必须是工作目录内的相对路径")
+    target = (root / rel).resolve()
+    if target != root and root not in target.parents:
+        raise ValueError("路径越出工作目录")
+    cur = target
+    while True:
+        if cur.is_symlink():
+            raise ValueError("不允许访问符号链接")
+        if cur == root or cur.parent == cur:
+            break
+        cur = cur.parent
+    if root.is_symlink():
+        raise ValueError("工作目录不能是符号链接")
+    return target
+
+
+def _rel(path, root):
+    try:
+        return Path(path).resolve().relative_to(Path(root).resolve()).as_posix()
+    except Exception:
+        return "."
+
+
 def office_summary(spec, meta):
     typ = meta["type"]
     if typ == "docx":
@@ -198,6 +256,13 @@ def office_summary(spec, meta):
     if typ == "pptx":
         n = len(spec["slides"])
         return f"已生成 PPT《{spec['title'] or meta['name']}》, 共 {n} 页. 点击下方卡片下载."
+    if typ == "md":
+        return f"已生成 Markdown 文档《{spec['title'] or meta['name']}》, 共 {len(spec['content'])} 字. 点击下方卡片下载."
+    if typ == "html":
+        return f"已生成 HTML 页面《{spec['title'] or meta['name']}》. 点击下方卡片下载."
+    if typ == "zip":
+        n = len(spec["files"])
+        return f"已生成压缩包《{meta['name']}》, 内含 {n} 个文件. 点击下方卡片下载."
     sheets = len(spec["sheets"])
     rows = sum(len(s.get("rows") or []) for s in spec["sheets"])
     return f"已生成 Excel 表格《{meta['title'] or meta['name']}》, 共 {sheets} 个工作表, {rows} 行数据. 点击下方卡片下载."
@@ -205,6 +270,12 @@ def office_summary(spec, meta):
 
 def office_type_hint(text):
     t = text.lower()
+    if re.search(r"zip|压缩包|资料包|打包", t):
+        return "zip"
+    if re.search(r"markdown|\bmd\b|readme|笔记", t):
+        return "md"
+    if re.search(r"html|网页|页面|单页|网站", t):
+        return "html"
     if re.search(r"ppt|幻灯片|演示|课件|路演|述职|汇报", t):
         return "pptx"
     if re.search(r"excel|xlsx|表格|台账|报表|统计表|预算表|排期|清单|明细", t):
@@ -215,7 +286,7 @@ def office_type_hint(text):
 
 
 def is_file_request(message, office_type):
-    if office_type in ("docx", "pptx", "xlsx"):
+    if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip"):
         return True
     msg = message.strip()
     if re.search(r"怎么|如何|为什么|是什么|有哪些|注意什么|技巧|建议|区别|吗[?？]?$", msg):
@@ -250,6 +321,16 @@ class AppState:
         self.server = Server(ns)
         self.history = sanitize_history(load_json(HISTORY_FILE, {}).get("messages", []))
         self.trim_history()
+        self.work_root = WORK_DIR.resolve()
+        self.work_root.mkdir(parents=True, exist_ok=True)
+        saved_root = settings.get("work_root")
+        if saved_root:
+            try:
+                candidate = Path(saved_root).expanduser().resolve()
+                if candidate.is_dir() and not _is_blocked_root(candidate):
+                    self.work_root = candidate
+            except Exception:
+                pass
 
     def trim_history(self):
         limit = self.args.max_history_turns * 2
@@ -282,7 +363,9 @@ class AppState:
             error=self.last_error, busy=self.busy, llm_port=self.server.port,
             context=self.args.context, max_new=self.args.max_new,
             memory_count=len(self.history) // 2,
-            outputs=[], version="2.1")
+            work_root=str(self.work_root),
+            work_project=bool(self._inside_project_work()),
+            outputs=[], version="2.2")
 
     def switch_model(self, key):
         with self.lock:
@@ -316,13 +399,127 @@ class AppState:
             self.save_history()
             return self.state_dict()
 
+    def _is_project_path(self, path):
+        project = WORK.resolve()
+        path = Path(path).resolve()
+        return path == project or project in path.parents
+
+    def _inside_project_work(self):
+        return self._is_project_path(self.work_root)
+
+    def set_work_root(self, path, confirm=False):
+        p = Path(str(path)).expanduser()
+        if not p.exists() or not p.is_dir():
+            raise ValueError("目录不存在")
+        rp = p.resolve()
+        if _is_blocked_root(rp):
+            raise ValueError("系统目录不能作为工作目录")
+        if not self._is_project_path(rp) and not confirm:
+            raise ValueError("该目录不在项目内, 需要明确确认后才能使用")
+        self.work_root = rp
+        settings = load_json(SETTINGS_FILE, {})
+        settings["work_root"] = str(rp)
+        save_json(SETTINGS_FILE, settings)
+        return dict(root=str(rp), project=self._is_project_path(rp))
+
+    def work_list(self, rel=""):
+        target = _safe_join(self.work_root, rel)
+        if not target.exists():
+            raise FileNotFoundError("目录不存在")
+        if not target.is_dir():
+            raise ValueError("目标不是目录")
+        entries = []
+        try:
+            with os.scandir(target) as it:
+                for e in it:
+                    if e.is_symlink():
+                        continue
+                    try:
+                        st = e.stat(follow_symlinks=False)
+                        is_dir = e.is_dir(follow_symlinks=False)
+                    except OSError:
+                        continue
+                    entries.append(dict(name=e.name, path=_rel(target / e.name, self.work_root),
+                                        dir=bool(is_dir), size=0 if is_dir else int(st.st_size),
+                                        mtime=int(st.st_mtime), ext=Path(e.name).suffix.lower()))
+        except PermissionError as exc:
+            raise ValueError("没有权限读取该目录") from exc
+        entries.sort(key=lambda x: (not x["dir"], x["name"].lower()))
+        return dict(root=str(self.work_root), path=_rel(target, self.work_root),
+                    parent=_rel(target.parent, self.work_root) if target != self.work_root else "",
+                    entries=entries[:500], truncated=len(entries) > 500)
+
+    def work_read(self, rel):
+        target = _safe_join(self.work_root, rel)
+        if not target.exists() or not target.is_file():
+            raise FileNotFoundError("文件不存在")
+        size = target.stat().st_size
+        if size > 512 * 1024:
+            raise ValueError("文件超过 512 KB, 不提供在线编辑")
+        data = target.read_bytes()
+        if b"\x00" in data:
+            raise ValueError("二进制文件不支持在线编辑")
+        try:
+            content = data.decode("utf8")
+        except UnicodeDecodeError:
+            content = data.decode("utf8", errors="replace")
+        return dict(path=_rel(target, self.work_root), size=size, content=content,
+                    editable=target.suffix.lower() in TEXT_EXTENSIONS)
+
+    def work_write(self, rel, content, overwrite=False, confirm=False):
+        target = _safe_join(self.work_root, rel)
+        if not isinstance(content, str):
+            raise ValueError("内容必须是文本")
+        if len(content.encode("utf8")) > 2 * 1024 * 1024:
+            raise ValueError("内容超过 2 MB")
+        if not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("父目录不存在, 请先创建目录")
+        backup = None
+        if target.exists():
+            if target.is_dir():
+                raise ValueError("目标是目录, 不能写入")
+            if not overwrite:
+                raise ValueError("文件已存在, 需要明确选择覆盖")
+            if not confirm:
+                raise ValueError("覆盖已有文件需要确认")
+            backup = target.with_name(target.name + ".bak-" + time.strftime("%Y%m%d%H%M%S"))
+            shutil.copy2(target, backup)
+        else:
+            if target.suffix.lower() not in TEXT_EXTENSIONS:
+                raise ValueError("只允许创建文本类文件")
+            if not self._is_project_path(self.work_root) and not confirm:
+                raise ValueError("工作目录在项目外, 创建文件需要确认")
+        tmp = target.with_name(target.name + ".tmp")
+        tmp.write_bytes(content.encode("utf8"))
+        os.replace(tmp, target)
+        return dict(path=_rel(target, self.work_root), size=target.stat().st_size,
+                    backup=str(backup) if backup else None)
+
+    def work_mkdir(self, rel):
+        target = _safe_join(self.work_root, rel)
+        if target.exists():
+            raise ValueError("路径已存在")
+        if not target.parent.exists() or not target.parent.is_dir():
+            raise ValueError("父目录不存在")
+        target.mkdir()
+        return dict(path=_rel(target, self.work_root))
+
+    def work_download(self, rel):
+        target = _safe_join(self.work_root, rel)
+        if not target.exists() or not target.is_file():
+            raise FileNotFoundError("文件不存在")
+        if target.stat().st_size > 20 * 1024 * 1024:
+            raise ValueError("文件超过 20 MB, 不提供下载")
+        return target
+
     def emit_error(self, emit, message):
         emit("error", {"message": message})
 
     def handle_chat(self, body, emit):
         message = (body.get("message") or "").strip()
-        mode = body.get("mode") if body.get("mode") in ("office", "encyclopedia") else "office"
-        office_type = body.get("office_type") if body.get("office_type") in ("auto", "docx", "pptx", "xlsx") else "auto"
+        mode = body.get("mode") if body.get("mode") in ("office", "encyclopedia", "code") else "office"
+        office_type = body.get("office_type") if body.get("office_type") in (
+            "auto", "docx", "pptx", "xlsx", "md", "html", "zip") else "auto"
         if not message:
             raise ValueError("消息不能为空")
         if len(message) > 4000:
@@ -334,6 +531,8 @@ class AppState:
             try:
                 if mode == "office":
                     self._chat_office(message, office_type, emit)
+                elif mode == "code":
+                    self._chat_code(message, emit)
                 else:
                     self._chat_encyclopedia(message, emit)
             finally:
@@ -374,11 +573,38 @@ class AppState:
                           stats=dict(model=self.entry["name"], mode="encyclopedia", prompt_tokens=n,
                                      chars=len(reply))))
 
+    def _chat_code(self, message, emit):
+        try:
+            prompt, n = build_prompt(self.tok, CODE_PROMPT, self.history, message, self.args.max_prompt_tokens)
+        except ValueError as exc:
+            self.emit_error(emit, str(exc))
+            return
+        emit("meta", dict(model=self.entry["name"], mode="code", prompt_tokens=n))
+        emit("status", dict(text="正在编写代码...", progress=False))
+
+        def on_chunk(chunk, total):
+            emit("delta", dict(text=chunk))
+
+        try:
+            raw = stream_model(self.server.base_url, prompt, self.args.max_new,
+                               self.args.temperature, self.args.top_p, self.args.top_k, on_chunk)
+        except Exception as exc:
+            self.emit_error(emit, f"模型请求失败: {exc}")
+            return
+        reply = raw.strip() or "抱歉, 本次没有生成有效代码, 请换个问法再试."
+        if not raw.strip():
+            emit("delta", dict(text=reply))
+        self._append_turn(message, reply, kind="code")
+        emit("done", dict(message=dict(role="assistant", content=reply, kind="code"),
+                          stats=dict(model=self.entry["name"], mode="code", prompt_tokens=n,
+                                     chars=len(reply))))
+
     def _chat_office(self, message, office_type, emit):
-        explicit = office_type if office_type in ("docx", "pptx", "xlsx") else None
+        explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
         user_prompt = message
         if explicit:
-            labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格"}
+            labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
+                      "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}
             user_prompt = message + f"\n\n请生成一份{labels[explicit]}, 只输出 type 为 {explicit} 的 JSON."
         try:
             prompt, n = build_prompt(self.tok, OT.OFFICE_SYS_PROMPT, self.history, user_prompt,
@@ -389,6 +615,10 @@ class AppState:
         emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=n,
                           office_type=office_type))
         emit("status", dict(text="正在生成办公内容...", progress=True))
+
+        def context_cap(prompt_tokens, want):
+            # Leave a small margin for the template's closing tokens.
+            return max(512, min(want, self.args.context - prompt_tokens - 64))
 
         def gen(p, max_new, temp):
             state = {"last": 0, "chars": 0}
@@ -402,7 +632,7 @@ class AppState:
             return stream_model(self.server.base_url, p, max_new, temp, 0.9, 40, on_chunk)
 
         try:
-            raw = gen(prompt, self.args.office_max_new, self.args.office_temperature)
+            raw = gen(prompt, context_cap(n, self.args.office_max_new), self.args.office_temperature)
         except Exception as exc:
             self.emit_error(emit, f"模型请求失败: {exc}")
             return
@@ -426,14 +656,17 @@ class AppState:
             # one stricter retry without history; small models follow JSON rules more reliably fresh
             emit("status", dict(text="正在校正办公文档格式并重试...", progress=True))
             retry_type = explicit or office_type_hint(message)
-            labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格"}
+            labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
+                      "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}
             if retry_type in labels:
-                retry_user = message + f"\n\n请生成一份{labels[retry_type]}, 只输出 type 为 {retry_type} 的 JSON 对象, 不要代码块或解释."
+                retry_user = message + f"\n\n请生成一份{labels[retry_type]}, 只输出 type 为 {retry_type} 的合法 JSON 对象, 不要代码块或解释."
+                if retry_type == "html":
+                    retry_user += " 页面保持简洁, 控制在约 120 行 HTML/CSS 内."
             else:
-                retry_user = message + "\n\n请只输出一个合法的 docx/pptx/xlsx JSON 对象, 不要代码块或解释."
+                retry_user = message + "\n\n请只输出一个合法的 docx/pptx/xlsx/md/html/zip JSON 对象, 不要代码块或解释."
             try:
                 retry_prompt, n2 = build_prompt(self.tok, OT.OFFICE_SYS_PROMPT, [], retry_user, 1800)
-                raw_retry = gen(retry_prompt, self.args.office_max_new, 0.1)
+                raw_retry = gen(retry_prompt, context_cap(n2, self.args.office_max_new), 0.05)
                 spec = OT.parse_spec(raw_retry, allowed_type=explicit or (retry_type if retry_type in labels else None))
                 if spec is not None:
                     raw = raw_retry
@@ -489,7 +722,7 @@ class AppState:
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
-    server_version = "OxygenWeb/2.1"
+    server_version = "OxygenWeb/2.2"
     state = None
 
     def log_message(self, fmt, *args):
@@ -560,7 +793,7 @@ class Handler(BaseHTTPRequestHandler):
                 fp = (OUTPUT_DIR / rel).resolve()
                 if not str(fp).startswith(str(OUTPUT_DIR.resolve())) or not fp.is_file():
                     self.send_error(404); return
-                if fp.suffix.lower() not in (".docx", ".pptx", ".xlsx"):
+                if fp.suffix.lower() not in (".docx", ".pptx", ".xlsx", ".md", ".html", ".zip"):
                     self.send_error(404); return
                 self._serve_file(fp, "application/octet-stream", download=True, name=fp.name)
                 return
@@ -568,6 +801,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(state.state_dict()); return
             if path == "/api/history":
                 self._json(dict(messages=state.history)); return
+            if path in ("/api/work/list", "/api/work/read", "/api/work/download"):
+                rel = urllib.parse.parse_qs(parsed.query).get("path", [""])[0]
+                try:
+                    if path == "/api/work/list":
+                        self._json(state.work_list(rel)); return
+                    if path == "/api/work/read":
+                        self._json(state.work_read(rel)); return
+                    fp = state.work_download(rel)
+                    self._serve_file(fp, "application/octet-stream", download=True, name=fp.name); return
+                except FileNotFoundError as exc:
+                    self._json(dict(error=str(exc)), 404); return
+                except (ValueError, PermissionError) as exc:
+                    self._json(dict(error=str(exc)), 400); return
             if path == "/api/health":
                 self._json(dict(status="ok" if state.ready else "loading", error=state.last_error)); return
             if path == "/favicon.ico":
@@ -612,6 +858,28 @@ class Handler(BaseHTTPRequestHandler):
                         state.history.append(dict(role="assistant", content="好的, 我记住了: " + note))
                         state.save_history()
                 self._json(dict(ok=True, state=state.state_dict())); return
+            if path == "/api/work/root":
+                try:
+                    info = state.set_work_root(body.get("path") or str(WORK_DIR), bool(body.get("confirm")))
+                    self._json(dict(ok=True, work=info, state=state.state_dict()))
+                except Exception as exc:
+                    self._json(dict(ok=False, error=str(exc)), 400)
+                return
+            if path == "/api/work/write":
+                try:
+                    info = state.work_write(str(body.get("path") or ""), body.get("content") or "",
+                                            bool(body.get("overwrite")), bool(body.get("confirm")))
+                    self._json(dict(ok=True, file=info))
+                except Exception as exc:
+                    self._json(dict(ok=False, error=str(exc)), 400)
+                return
+            if path == "/api/work/mkdir":
+                try:
+                    info = state.work_mkdir(str(body.get("path") or ""))
+                    self._json(dict(ok=True, dir=info))
+                except Exception as exc:
+                    self._json(dict(ok=False, error=str(exc)), 400)
+                return
             self.send_error(404)
         except BrokenPipeError:
             pass
@@ -714,11 +982,11 @@ if __name__ == "__main__":
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--context", type=int, default=4096)
     ap.add_argument("--max-new", type=int, default=512)
-    ap.add_argument("--office-max-new", type=int, default=1800)
+    ap.add_argument("--office-max-new", type=int, default=2400)
     ap.add_argument("--max-prompt-tokens", type=int, default=2048)
     ap.add_argument("--max-history-turns", type=int, default=20)
     ap.add_argument("--temperature", type=float, default=0.3)
-    ap.add_argument("--office-temperature", type=float, default=0.25)
+    ap.add_argument("--office-temperature", type=float, default=0.2)
     ap.add_argument("--top-p", type=float, default=0.9)
     ap.add_argument("--top-k", type=int, default=40)
     ap.add_argument("--outputs", default=None)

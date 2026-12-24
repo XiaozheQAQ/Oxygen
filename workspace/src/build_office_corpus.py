@@ -19,6 +19,15 @@ sys.path.insert(0, str(BASE / "src"))
 sys.path.insert(0, str(BASE / "cache/vendor"))
 from office_tools import OFFICE_SYS_PROMPT, parse_spec
 
+CODE_SYS_PROMPT = (
+    "你是 Oxygen 编码助手，擅长写出正确、完整、可直接运行的中文注释代码。\n"
+    "回答原则:\n"
+    "1. 先用一两句话说明思路，再给出完整代码，代码放在 Markdown 代码块中并标注语言。\n"
+    "2. 代码要处理边界情况，变量命名清晰，必要时补充简短的使用示例。\n"
+    "3. 不确定时说明假设，不要编造不存在的 API；不要声称已经执行或修改了用户文件。\n"
+    "4. 只输出文字和代码，不执行任何系统或文件操作。"
+)
+
 
 def seeds():
     docx = [
@@ -154,6 +163,68 @@ def seeds():
         "Excel 中如何检查重复数据和空值？",
         "给客户做方案汇报时要注意什么？",
     ]
+    md = [
+        "请生成一份 Python 学习笔记 Markdown，包含基础语法、函数、类和练习题。",
+        "请生成一份项目 README Markdown，包含项目简介、安装、使用、目录结构和常见问题。",
+        "请生成一份会议纪要 Markdown，包含会议信息、议题、结论和待办事项。",
+        "请生成一份接口文档 Markdown，包含接口说明、参数表、返回示例和错误码。",
+        "请生成一份本周待办清单 Markdown，按优先级分组并给出截止时间。",
+        "请生成一份读书笔记 Markdown，包含核心观点、摘录、思考和行动项。",
+        "请生成一份周末旅行计划 Markdown，包含行程、预算、物品清单和注意事项。",
+        "请生成一份版本变更日志 Markdown，包含新增、修复、变更和升级说明。",
+        "请生成一份面试准备笔记 Markdown，包含高频问题、回答思路和练习计划。",
+        "请生成一份课程大纲 Markdown，包含学习目标、章节安排、作业和考核方式。",
+    ]
+    html = [
+        "请生成一个产品介绍单页 HTML，包含标题、卖点、截图占位说明、价格和行动按钮。",
+        "请生成一个活动报名页 HTML，包含活动介绍、时间地点、报名表单和注意事项。",
+        "请生成一个个人简历页 HTML，包含个人信息、技能、项目经历和联系方式。",
+        "请生成一个数据报告页 HTML，包含摘要、指标卡片、表格和结论。",
+        "请生成一个课程介绍页 HTML，包含课程大纲、适合人群、讲师介绍和报名方式。",
+        "请生成一个餐厅菜单页 HTML，包含分类、菜品、价格和营业信息。",
+        "请生成一个公司公告页 HTML，包含公告标题、正文、发布日期和联系方式。",
+        "请生成一个技术教程页 HTML，包含步骤说明、代码块和常见问题。",
+    ]
+    zip = [
+        "请生成一个项目资料包 zip，包含 README.md、接口说明.md 和一个简单的 index.html。",
+        "请生成一个活动资料包 zip，包含活动方案.md、报名表.csv 和活动页面.html。",
+        "请生成一个课程资料包 zip，包含课程大纲.md、作业说明.md 和示例页面.html。",
+        "请生成一个产品资料包 zip，包含产品介绍.md、常见问题.md 和宣传页面.html。",
+        "请生成一个报告附件包 zip，包含分析报告.md、数据说明.md 和结论页面.html。",
+        "请生成一个网站原型包 zip，包含 index.html、about.html 和说明.md。",
+    ]
+    code = [
+        "用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。",
+        "用 Python 读取 CSV 并按某一列分组求和，输出结果到新的 CSV。",
+        "用 Python 实现二分查找，并给出找不到目标时的返回值。",
+        "用 Python 写一个简单的日志记录器，支持文件轮转。",
+        "用 Python 写一个装饰器，记录函数执行耗时。",
+        "用 JavaScript 写一个防抖函数，并说明使用场景。",
+        "用 JavaScript 实现数组去重并保持原有顺序。",
+        "用 JavaScript 写一个简单的表单校验函数，检查邮箱和手机号。",
+        "用 HTML 和 CSS 写一个响应式导航栏。",
+        "用 SQL 查询每个部门工资最高的前三名员工。",
+        "用 SQL 统计每天新增订单数和支付转化率。",
+        "用 Excel 公式统计满足多个条件的销售额，并给出公式说明。",
+        "用 Excel 公式找出重复数据并标记。",
+        "用 Bash 写一个脚本，统计目录中各类文件的数量。",
+        "用 Bash 写一个带超时的命令执行函数。",
+        "用 Python 写一个爬虫解析 HTML 表格的示例，注意遵守网站规则。",
+        "用 Python 写一个单元测试示例，测试一个计算折扣的函数。",
+        "用 Python 写一个简单的命令行待办事项程序，支持添加、列出和完成。",
+        "用 Python 实现 LRU 缓存，并说明时间复杂度。",
+        "用 Python 写一个线程安全的计数器。",
+        "用 JavaScript 写一个 Promise 重试函数，支持最大次数和延迟。",
+        "用 JavaScript 实现深拷贝，并处理循环引用。",
+        "用 CSS 实现一个居中卡片布局，兼容移动端。",
+        "用 SQL 写一个连续登录三天的用户查询。",
+        "用 Python 把 JSON 转换为 Excel 表格的示例。",
+        "用 Python 写一个简单的 CSV 数据清洗脚本，处理空值和重复行。",
+        "用 Python 写一个带参数的命令行脚本。",
+        "用 Python 实现斐波那契数列的迭代版本并说明复杂度。",
+        "用 JavaScript 写一个节流函数并和防抖做对比。",
+        "用 Python 写一个从 URL 提取域名的小函数并处理异常。",
+    ]
     rows = []
     for i, p in enumerate(docx):
         rows.append(dict(group="docx", expected="docx", user=p))
@@ -161,8 +232,18 @@ def seeds():
         rows.append(dict(group="pptx", expected="pptx", user=p))
     for i, p in enumerate(xlsx):
         rows.append(dict(group="xlsx", expected="xlsx", user=p))
+    for i, p in enumerate(md):
+        rows.append(dict(group="md", expected="md", user=p))
+    for i, p in enumerate(html):
+        rows.append(dict(group="html", expected="html", user=p))
+    for i, p in enumerate(zip):
+        rows.append(dict(group="zip", expected="zip", user=p))
+    for i, p in enumerate(code):
+        rows.append(dict(group="code", expected="code", user=p))
     for i, p in enumerate(qa):
         rows.append(dict(group="qa", expected="text", user=p))
+    for r in rows:
+        r["sys"] = CODE_SYS_PROMPT if r["group"] == "code" else OFFICE_SYS_PROMPT
     for i, r in enumerate(rows):
         r["i"] = i
     return rows
@@ -176,7 +257,13 @@ def run(args):
         for line in out_path.read_text(encoding="utf8").splitlines():
             if line.strip():
                 it = json.loads(line)
-                existing[it["i"]] = it
+                idx = it.get("i")
+                # Seed indices shift when the seed list changes; never reuse a
+                # cached reply that belongs to another prompt or expected type.
+                if idx in range(len(rows)) and it.get("user") == rows[idx]["user"] \
+                        and it.get("group") == rows[idx]["group"] \
+                        and it.get("expected") == rows[idx]["expected"]:
+                    existing[idx] = it
     todo = [r for r in rows if r["i"] not in existing]
     if todo:
         key = secrets.token_hex(24)
@@ -192,7 +279,7 @@ def run(args):
                 return json.load(f)
 
         def sample(item):
-            messages = [dict(role="system", content=OFFICE_SYS_PROMPT), dict(role="user", content=item["user"])]
+            messages = [dict(role="system", content=item.get("sys") or OFFICE_SYS_PROMPT), dict(role="user", content=item["user"])]
             body = dict(messages=messages, temperature=0.35, top_p=0.9, seed=2000 + item["i"],
                         max_tokens=args.max_tokens, stream=False)
             try:
@@ -206,8 +293,8 @@ def run(args):
             err = None
             try:
                 if finish == "stop" and reply:
-                    if item["expected"] == "text":
-                        if not reply.lstrip().startswith("{") and 30 <= len(reply) <= 900:
+                    if item["expected"] in ("text", "code"):
+                        if not reply.lstrip().startswith("{") and 30 <= len(reply) <= 6000:
                             ok = True
                             norm_type = "text"
                     else:
@@ -273,7 +360,7 @@ def run(args):
         with (DATA / f"{name}.jsonl").open("w", encoding="utf8") as f:
             for r in sorted(items, key=lambda x: x["i"]):
                 f.write(json.dumps(dict(user=r["user"], assistant=r["reply"], group=r["group"],
-                                        expected=r["expected"]), ensure_ascii=False) + "\n")
+                                        expected=r["expected"], sys=r.get("sys")), ensure_ascii=False) + "\n")
     print("train", len(train), "dev", len(dev), flush=True)
 
 

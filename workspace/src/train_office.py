@@ -7,6 +7,7 @@ import math
 import os
 import random
 import time
+from pathlib import Path
 
 import psutil
 import torch
@@ -39,7 +40,7 @@ def encode(tok, rows, max_len):
     data = []
     skipped = 0
     for r in rows:
-        msgs = [dict(role="system", content=OFFICE_SYS_PROMPT),
+        msgs = [dict(role="system", content=r.get("sys") or OFFICE_SYS_PROMPT),
                 dict(role="user", content=r["user"]),
                 dict(role="assistant", content=r["assistant"])]
         full = tok.apply_chat_template(msgs, tokenize=True, enable_thinking=False,
@@ -92,6 +93,8 @@ def evaluate(model, tok, data):
 
 
 def main(args):
+    global OUT
+    OUT = Path(args.out_dir)
     rng = random.Random(4242)
     torch.manual_seed(4242)
     train_rows = read_jsonl("office_train.jsonl")
@@ -172,7 +175,7 @@ def main(args):
             model.save_pretrained(OUT / "adapter", save_embedding_layers=False)
             (OUT / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
             (S.WORK / "eval").mkdir(exist_ok=True)
-            (S.WORK / "eval" / "training_office.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
+            (S.WORK / "eval" / f"training_{args.tag}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf8")
     print("Saved", OUT, flush=True)
 
 
@@ -186,6 +189,8 @@ if __name__ == "__main__":
     ap.add_argument("--alpha", type=int, default=32)
     ap.add_argument("--max-len", type=int, default=2304)
     ap.add_argument("--replay-general", type=int, default=180)
+    ap.add_argument("--out-dir", default=str(OUT))
+    ap.add_argument("--tag", default="office")
     ap.add_argument("--log-every", type=int, default=2)
     ap.add_argument("--checkpoint", action=argparse.BooleanOptionalAction, default=True)
     main(ap.parse_args())

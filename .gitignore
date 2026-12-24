@@ -20,4 +20,5 @@ workspace/eval/errors.md
 workspace/eval/*.log
 workspace/memory/
 workspace/outputs/
+workspace/work/
 *.part

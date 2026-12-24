@@ -10,6 +10,14 @@ const state = {
   error: '',
   llmPort: '',
   context: 0,
+  workRoot: '',
+  workPath: '',
+  workParent: '',
+  workProject: true,
+  workEntries: [],
+  editorPath: '',
+  editorExists: false,
+  editorDirty: false,
 };
 
 const $ = (s) => document.querySelector(s);
@@ -36,6 +44,21 @@ const els = {
   sendBtn: $('#sendBtn'),
   busyHint: $('#busyHint'),
   toast: $('#toast'),
+  workPanel: $('#workPanel'),
+  composerWrap: $('#composerWrap'),
+  workRoot: $('#workRoot'),
+  workPath: $('#workPath'),
+  workList: $('#workList'),
+  workChangeRoot: $('#workChangeRoot'),
+  workRefresh: $('#workRefresh'),
+  workNewFile: $('#workNewFile'),
+  workNewDir: $('#workNewDir'),
+  workHint: $('#workHint'),
+  editorName: $('#editorName'),
+  editor: $('#editor'),
+  editorSave: $('#editorSave'),
+  editorDownload: $('#editorDownload'),
+  editorStatus: $('#editorStatus'),
 };
 
 function esc(s) {
@@ -136,6 +159,18 @@ function suggestItems() {
         prompt: '请生成一份项目启动会议纪要 Word 文档，项目名称为智慧校园升级，包含会议信息、讨论要点、行动项和后续安排。' },
     ];
   }
+  if (state.mode === 'code') {
+    return [
+      { tag: 'Python', title: '统计单词出现次数', sub: '字典统计并按次数排序', mode: 'code',
+        prompt: '用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。' },
+      { tag: 'JavaScript', title: '防抖函数', sub: '实现并说明使用场景', mode: 'code',
+        prompt: '用 JavaScript 写一个防抖函数，并说明使用场景。' },
+      { tag: 'SQL', title: '部门工资前三', sub: '窗口函数写法', mode: 'code',
+        prompt: '用 SQL 查询每个部门工资最高的前三名员工。' },
+      { tag: 'Excel', title: '多条件求和公式', sub: 'SUMIFS 用法与示例', mode: 'code',
+        prompt: '用 Excel 公式统计满足多个条件的销售额，并给出公式说明。' },
+    ];
+  }
   return [
     { tag: '算法', title: '为什么 BFS 能保证最短路径？', sub: '从逐层扩展讲清原因', mode: 'encyclopedia',
       prompt: '为什么 BFS 能保证最终结果是最短路径？' },
@@ -171,6 +206,21 @@ function renderSuggestions() {
 
 function updateHeader() {
   const t = state.officeType;
+  if (state.mode === 'work') {
+    els.modeTitle.textContent = '工作目录';
+    els.modeSub.textContent = '列目录 · 读取 · 新建 · 覆盖保存（自动备份）· 不提供删除';
+    els.officeOptions.style.display = 'none';
+    els.welcomeText.textContent = '工作目录模式可以直接查看和编辑选定目录中的文本文件。';
+    return;
+  }
+  if (state.mode === 'code') {
+    els.modeTitle.textContent = '编码助手';
+    els.modeSub.textContent = '思路说明 · 完整代码 · 使用示例';
+    els.input.placeholder = '输入编程问题，例如：用 Python 写一个 LRU 缓存...';
+    els.officeOptions.style.display = 'none';
+    els.welcomeText.textContent = '我会给出思路、完整代码和使用示例，代码放在 Markdown 代码块中。';
+    return;
+  }
   if (state.mode === 'office') {
     els.modeTitle.textContent = '办公文档助手';
     const map = {
@@ -178,6 +228,9 @@ function updateHeader() {
       docx: ['生成 Word 文档：报告、通知、方案、纪要、合同等', '描述 Word 文档主题、对象和包含的章节...'],
       pptx: ['生成 PPT 演示文稿：汇报、课件、路演、发布会等', '描述 PPT 主题、受众和希望包含的重点内容...'],
       xlsx: ['生成 Excel 表格：台账、报表、预算、排期、统计表等', '描述表格用途、需要哪些列和示例数据...'],
+      md: ['生成 Markdown 文档：笔记、README、接口文档、清单等', '描述 Markdown 文档主题和章节...'],
+      html: ['生成 HTML 页面：单页介绍、报名页、报告页、教程页等', '描述页面用途、内容模块和风格...'],
+      zip: ['生成 ZIP 资料包：多个 Markdown、HTML 或文本文件', '描述压缩包用途和需要包含的文件...'],
     };
     els.modeSub.textContent = map[t][0];
     els.input.placeholder = map[t][1];
@@ -193,14 +246,18 @@ function updateHeader() {
 }
 
 function setMode(mode) {
-  state.mode = mode === 'encyclopedia' ? 'encyclopedia' : 'office';
+  state.mode = ['office', 'encyclopedia', 'code', 'work'].includes(mode) ? mode : 'office';
   els.modeSwitch.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  const isWork = state.mode === 'work';
+  els.workPanel.classList.toggle('hidden', !isWork);
+  els.chat.classList.toggle('hidden', isWork);
+  els.composerWrap.classList.toggle('hidden', isWork);
   updateHeader();
-  renderSuggestions();
+  if (isWork) loadWork(); else renderSuggestions();
 }
 
 function setType(type) {
-  state.officeType = ['auto', 'docx', 'pptx', 'xlsx'].includes(type) ? type : 'auto';
+  state.officeType = ['auto', 'docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(type) ? type : 'auto';
   els.typeGrid.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.type === state.officeType));
   updateHeader();
 }
@@ -229,6 +286,12 @@ function applyState(st) {
   state.error = st.error || '';
   state.llmPort = st.llm_port || '';
   state.context = st.context || 0;
+  state.workRoot = st.work_root || '';
+  state.workProject = st.work_project !== false;
+  if (els.workRoot) els.workRoot.value = state.workRoot;
+  if (els.workHint && st.work_project === false) {
+    els.workHint.textContent = '当前目录在项目外: 可以读取和列目录; 写入或覆盖需要确认, 覆盖前自动生成 .bak 备份. 不提供删除.';
+  }
   renderModels();
   els.modelBadge.textContent = st.current_name || '--';
   els.ctxBadge.textContent = '上下文 ' + (st.context || '--');
@@ -287,8 +350,8 @@ function setBusyUI(busy, hint) {
 function fileCardsHTML(files) {
   if (!Array.isArray(files) || !files.length) return '';
   return '<div class="file-cards">' + files.map((f) => {
-    const typ = ['docx', 'pptx', 'xlsx'].includes(f.type) ? f.type : 'docx';
-    const label = { docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX' }[typ];
+    const typ = ['docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(f.type) ? f.type : 'docx';
+    const label = { docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', md: 'MD', html: 'HTML', zip: 'ZIP' }[typ];
     const sub = (f.title ? f.title + ' · ' : '') + fmtSize(f.size);
     return `<a class="file-card" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener">
       <span class="file-icon ${typ}">${label}</span>
@@ -541,6 +604,34 @@ function bindEvents() {
     if (!btn || state.busy) return;
     setType(btn.dataset.type);
   });
+  els.workList.addEventListener('click', (e) => {
+    const row = e.target.closest('.file-row');
+    if (!row) return;
+    if (row.dataset.dir === '1') loadWork(row.dataset.path || '');
+    else if (row.dataset.path) openWork(row.dataset.path);
+  });
+  els.workChangeRoot.addEventListener('click', changeWorkRoot);
+  els.workRefresh.addEventListener('click', () => loadWork(state.workPath));
+  els.workNewFile.addEventListener('click', newWorkFile);
+  els.workNewDir.addEventListener('click', newWorkDir);
+  els.editorSave.addEventListener('click', saveWork);
+  els.editor.addEventListener('input', () => {
+    state.editorDirty = true;
+    setEditorStatus('未保存的修改.');
+  });
+  document.addEventListener('pointerdown', (e) => {
+    const target = e.target.closest('.ripple');
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    const wave = document.createElement('span');
+    const size = Math.max(rect.width, rect.height);
+    wave.className = 'ripple-wave';
+    wave.style.width = wave.style.height = size + 'px';
+    wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
+    wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
+    target.appendChild(wave);
+    setTimeout(() => wave.remove(), 600);
+  });
   els.newChat.addEventListener('click', resetConversation);
   els.clearMem.addEventListener('click', resetConversation);
   els.input.addEventListener('input', autoSize);
@@ -554,6 +645,139 @@ function bindEvents() {
     e.preventDefault();
     sendMessage();
   });
+}
+
+function workPathJoin(dir, name) {
+  const base = (!dir || dir === '.') ? '' : dir.replace(/\/$/, '') + '/';
+  return base + name;
+}
+
+function setEditorStatus(text, kind) {
+  els.editorStatus.textContent = text || '';
+  els.editorStatus.className = 'editor-status' + (kind ? ' ' + kind : '');
+}
+
+function renderWork() {
+  const cur = state.workPath && state.workPath !== '.' ? state.workPath : '';
+  els.workPath.textContent = '/' + cur;
+  let html = '';
+  if (cur) {
+    html += '<div class="file-row is-dir" data-dir="' + esc(state.workParent || '') + '">' +
+      '<span class="row-icon">↩</span><span class="row-name">返回上级</span><span class="row-meta">目录</span></div>';
+  }
+  for (const e of state.workEntries) {
+    const icon = e.dir ? '▸' : ({ '.md': 'M', '.py': 'Py', '.js': 'JS', '.html': '<>' }[e.ext] || '•');
+    const meta = e.dir ? '目录' : fmtSize(e.size);
+    html += '<div class="file-row ' + (e.dir ? 'is-dir' : 'is-file') + '" data-path="' + esc(e.path) + '" data-dir="' + (e.dir ? '1' : '0') + '">' +
+      '<span class="row-icon">' + esc(icon) + '</span><span class="row-name">' + esc(e.name) + '</span>' +
+      '<span class="row-meta">' + esc(meta) + '</span></div>';
+  }
+  if (!state.workEntries.length && !cur) html = '<div class="loading-line">目录为空</div>';
+  els.workList.innerHTML = html;
+}
+
+async function loadWork(path) {
+  const p = path == null ? (state.workPath || '') : path;
+  try {
+    const data = await getJSON('/api/work/list?path=' + encodeURIComponent(p || ''));
+    state.workPath = data.path || '.';
+    state.workParent = data.parent || '';
+    state.workEntries = data.entries || [];
+    els.workRoot.value = data.root || state.workRoot;
+    renderWork();
+  } catch (e) {
+    toast('目录读取失败: ' + e.message, 4200);
+  }
+}
+
+async function openWork(path) {
+  try {
+    const data = await getJSON('/api/work/read?path=' + encodeURIComponent(path));
+    state.editorPath = data.path;
+    state.editorExists = true;
+    state.editorDirty = false;
+    els.editor.value = data.content || '';
+    els.editorName.textContent = data.path + ' · ' + fmtSize(data.size);
+    els.editorSave.disabled = !data.editable;
+    els.editorDownload.href = '/api/work/download?path=' + encodeURIComponent(data.path);
+    els.editorDownload.classList.remove('hidden');
+    setEditorStatus(data.editable ? '已读取, 修改后点击保存.' : '该文件类型不支持在线编辑, 仅可查看和下载.', data.editable ? '' : 'err');
+  } catch (e) {
+    toast('文件读取失败: ' + e.message, 4200);
+  }
+}
+
+async function saveWork() {
+  if (!state.editorPath) { toast('请先打开或新建文件'); return; }
+  if (state.editorExists && !window.confirm('文件已存在, 覆盖前会自动生成 .bak 备份. 确认保存?')) return;
+  if (!state.workProject && !window.confirm('当前目录在项目外, 确认写入该文件?')) return;
+  try {
+    const r = await fetch('/api/work/write', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: state.editorPath, content: els.editor.value,
+        overwrite: !!state.editorExists, confirm: true }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || '保存失败');
+    state.editorExists = true;
+    state.editorDirty = false;
+    els.editorName.textContent = j.file.path + ' · ' + fmtSize(j.file.size);
+    setEditorStatus('已保存' + (j.file.backup ? ', 备份: ' + j.file.backup : ''), 'ok');
+    els.editorDownload.href = '/api/work/download?path=' + encodeURIComponent(j.file.path);
+    els.editorDownload.classList.remove('hidden');
+    await loadWork(state.workPath);
+  } catch (e) {
+    setEditorStatus('保存失败: ' + e.message, 'err');
+    toast('保存失败: ' + e.message, 4200);
+  }
+}
+
+async function newWorkFile() {
+  const name = window.prompt('新文件名, 例如 notes.md');
+  if (!name) return;
+  state.editorPath = workPathJoin(state.workPath, name.trim());
+  state.editorExists = false;
+  state.editorDirty = true;
+  els.editor.value = '';
+  els.editorName.textContent = state.editorPath + ' · 新文件';
+  els.editorSave.disabled = false;
+  els.editorDownload.classList.add('hidden');
+  setEditorStatus('新文件尚未保存, 写入内容后点击保存.');
+  els.editor.focus();
+}
+
+async function newWorkDir() {
+  const name = window.prompt('新目录名');
+  if (!name) return;
+  try {
+    const r = await fetch('/api/work/mkdir', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: workPathJoin(state.workPath, name.trim()) }) });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || '创建失败');
+    toast('目录已创建: ' + j.dir.path);
+    await loadWork(state.workPath);
+  } catch (e) { toast('创建目录失败: ' + e.message, 4200); }
+}
+
+async function changeWorkRoot() {
+  const p = window.prompt('输入要操作的工作目录绝对路径');
+  if (!p) return;
+  let confirm = true;
+  try {
+    const r = await fetch('/api/work/root', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: p, confirm: false }) });
+    const j = await r.json();
+    if (r.ok && j.ok) { applyState(j.state); state.workPath = ''; await loadWork(''); toast('工作目录已切换'); return; }
+    if (j.error && j.error.indexOf('确认') >= 0) {
+      if (!window.confirm('该目录不在项目内. 只提供列目录, 读取, 新建和带备份的覆盖保存, 不提供删除. 确认使用?')) return;
+      const r2 = await fetch('/api/work/root', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: p, confirm: true }) });
+      const j2 = await r2.json();
+      if (!r2.ok || !j2.ok) throw new Error(j2.error || '切换失败');
+      applyState(j2.state); state.workPath = ''; await loadWork(''); toast('工作目录已切换'); return;
+    }
+    throw new Error(j.error || '切换失败');
+  } catch (e) { toast('切换目录失败: ' + e.message, 4200); }
 }
 
 async function boot() {

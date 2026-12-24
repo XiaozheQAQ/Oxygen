@@ -4,11 +4,13 @@ Defines the compact system prompt used for office fine-tuning, validates model
 JSON specs for docx/pptx/xlsx, and renders them into real Office files.
 Requires python-docx, python-pptx and openpyxl from workspace/cache/vendor.
 """
+import html as html_lib
 import json
 import re
 import sys
 import time
 import urllib.parse
+import zipfile
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[1]
@@ -47,13 +49,16 @@ OFFICE_SYS_PROMPT = (
     "docx: {\"type\":\"docx\",\"filename\":\"文件名\",\"title\":\"标题\",\"subtitle\":\"副标题可选\",\"sections\":[{\"heading\":\"小节标题\",\"paragraphs\":[\"段落\"],\"bullets\":[\"要点\"],\"table\":{\"headers\":[\"列1\",\"列2\"],\"rows\":[[\"值1\",\"值2\"]]}}]}\n"
     "pptx: {\"type\":\"pptx\",\"filename\":\"文件名\",\"title\":\"演示标题\",\"subtitle\":\"副标题可选\",\"slides\":[{\"title\":\"页标题\",\"bullets\":[\"要点1\",\"要点2\"],\"notes\":\"备注可选\"}]}\n"
     "xlsx: {\"type\":\"xlsx\",\"filename\":\"文件名\",\"sheets\":[{\"name\":\"工作表名\",\"title\":\"表标题可选\",\"headers\":[\"列1\",\"列2\"],\"rows\":[[\"值1\",\"值2\"]],\"widths\":[16,20]}]}\n"
+    "md: {\"type\":\"md\",\"filename\":\"文件名\",\"title\":\"标题\",\"content\":\"Markdown 正文\"}\n"
+    "html: {\"type\":\"html\",\"filename\":\"文件名\",\"title\":\"标题\",\"html\":\"HTML 正文片段\"}\n"
+    "zip: {\"type\":\"zip\",\"filename\":\"文件名\",\"files\":[{\"name\":\"说明.md\",\"md\":\"Markdown 正文\"},{\"name\":\"页面.html\",\"html\":\"HTML 正文片段\"}]}\n"
     "3. 正文、要点、表格都使用简体中文，内容要专业、具体、完整，可直接交给用户使用；不要出现占位符如 xxx、示例数据尽量真实合理。\n"
-    "4. filename 用简短中文或英文，不带路径和扩展名；docx 用 sections 组织，pptx 至少 5 页且每页 3 到 5 条要点，xlsx 至少包含表头和多行数据。\n"
+    "4. filename 用简短中文或英文，不带路径和扩展名；docx 用 sections 组织，pptx 至少 5 页且每页 3 到 5 条要点，xlsx 至少包含表头和多行数据，md 用 Markdown，html 用安全的 HTML 片段，zip 的 files 只使用文件名不带路径。\n"
     "5. 只有用户只是咨询、闲聊、问写作建议，或不需要生成文件时，才用自然中文回答，不要输出 JSON。\n"
     "6. 不要执行任何系统或文件操作；文件由界面根据你的 JSON 自动生成。"
 )
 
-VALID_TYPES = ("docx", "pptx", "xlsx")
+VALID_TYPES = ("docx", "pptx", "xlsx", "md", "html", "zip")
 FORBIDDEN_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
 
 
@@ -114,8 +119,11 @@ def normalize_spec(spec):
     if not isinstance(spec, dict):
         raise ValueError("spec 不是 JSON 对象")
     typ = _text(spec.get("type") or spec.get("doc_type") or "").lower()
+    typ = {"markdown": "md", "md": "md", "htm": "html", "html5": "html",
+           "zipfile": "zip", "zip_file": "zip", "package": "zip", "压缩包": "zip",
+           "word": "docx", "ppt": "pptx", "excel": "xlsx"}.get(typ, typ)
     if typ not in VALID_TYPES:
-        raise ValueError("type 必须是 docx、pptx 或 xlsx")
+        raise ValueError("type 必须是 docx、pptx、xlsx、md、html 或 zip")
     if typ == "docx":
         sections = []
         raw_sections = spec.get("sections") or spec.get("content") or []
@@ -159,6 +167,38 @@ def normalize_spec(spec):
         return dict(type="pptx", filename=safe_filename(spec.get("filename") or spec.get("title"), "pptx"),
                     title=_text(spec.get("title"), 160), subtitle=_text(spec.get("subtitle"), 200),
                     slides=slides)
+    if typ == "md":
+        content = _text(spec.get("content") or spec.get("markdown") or spec.get("text"), 40000)
+        if not content:
+            raise ValueError("md 需要 content")
+        return dict(type="md", filename=safe_filename(spec.get("filename") or spec.get("title"), "md"),
+                    title=_text(spec.get("title"), 160), content=content)
+    if typ == "html":
+        body = _text(spec.get("html") or spec.get("body") or spec.get("content"), 60000)
+        if not body:
+            raise ValueError("html 需要 html 或 body")
+        return dict(type="html", filename=safe_filename(spec.get("filename") or spec.get("title"), "html"),
+                    title=_text(spec.get("title"), 160), html=body)
+    if typ == "zip":
+        raw_files = spec.get("files") or spec.get("entries") or []
+        if isinstance(raw_files, dict):
+            raw_files = [dict(name=k, content=v) for k, v in raw_files.items()]
+        files = []
+        for f in raw_files[:30]:
+            if not isinstance(f, dict):
+                continue
+            name = Path(_text(f.get("name") or f.get("filename"), 120)).name
+            name = FORBIDDEN_NAME.sub("", name).strip(" .")
+            if not name:
+                continue
+            entry = dict(name=name[:100], content=_text(f.get("content") or f.get("text"), 40000),
+                         html=_text(f.get("html"), 60000), md=_text(f.get("md") or f.get("markdown"), 40000))
+            if entry["content"] or entry["html"] or entry["md"]:
+                files.append(entry)
+        if not files:
+            raise ValueError("zip 需要至少一个文件条目")
+        return dict(type="zip", filename=safe_filename(spec.get("filename") or spec.get("title"), "zip"),
+                    title=_text(spec.get("title"), 160), files=files)
     # xlsx
     sheets = []
     raw_sheets = spec.get("sheets") or spec.get("tables") or []
@@ -193,6 +233,77 @@ def normalize_spec(spec):
                 sheets=sheets)
 
 
+def _merge_spec_pairs(pairs):
+    """Build a dict while merging repeated list fields from small models."""
+    data = {}
+    for key, value in pairs:
+        if key in ("files", "sections", "slides", "sheets") and key in data:
+            old = data[key]
+            old_list = old if isinstance(old, list) else [old]
+            new_list = value if isinstance(value, list) else [value]
+            data[key] = old_list + new_list
+        else:
+            data[key] = value
+    return data
+
+
+def _spec_type(obj):
+    typ = _text(obj.get("type") or obj.get("doc_type") or "").lower()
+    return {"markdown": "md", "md": "md", "htm": "html", "html5": "html",
+            "zipfile": "zip", "zip_file": "zip", "package": "zip", "压缩包": "zip",
+            "word": "docx", "ppt": "pptx", "excel": "xlsx"}.get(typ, typ)
+
+
+def _looks_like_spec(obj):
+    if not isinstance(obj, dict):
+        return False
+    typ = _spec_type(obj)
+    if typ in VALID_TYPES:
+        return True
+    # Keep the existing permissive behavior for aliases such as content/sections
+    # only when there are spec-like keys, so nested code snippets are ignored.
+    return bool((obj.get("type") or obj.get("doc_type")) and
+                any(k in obj for k in ("content", "sections", "slides", "sheets", "files", "html")))
+
+
+def _repair_json_text(text):
+    """Apply narrow repairs for common 4B model JSON mistakes."""
+    out = text.strip().lstrip("\ufeff")
+    # Remove trailing commas before closing braces/brackets.
+    out = re.sub(r",\s*([}\]])", r"\1", out)
+    # HTML value sometimes starts directly as "html"<!DOCTYPE ... or "html":<!DOCTYPE ...
+    out = re.sub(r'"html"\s*:?\s*(?=<!doctype\s+html|<html\b)', '"html":"', out, flags=re.I)
+    return out
+
+
+def _salvage_zip_spec(text):
+    """Recover complete file objects when the outer zip JSON envelope is malformed."""
+    if not re.search(r'"(?:type|doc_type)"\s*:\s*"(?:zip|zipfile|zip_file|package)"', text, flags=re.I):
+        return None
+    if not text.rstrip().endswith("}"):
+        return None
+    decoder = json.JSONDecoder(strict=False, object_pairs_hook=_merge_spec_pairs)
+    files = []
+    pos = text.find("{")
+    while pos >= 0:
+        try:
+            obj, end = decoder.raw_decode(text[pos:])
+        except Exception:
+            pos = text.find("{", pos + 1)
+            continue
+        if (isinstance(obj, dict) and obj.get("name") and
+                any(k in obj for k in ("content", "text", "html", "md", "markdown"))):
+            files.append(obj)
+        pos = text.find("{", pos + max(end, 1))
+    if not files:
+        return None
+    def _field(key):
+        m = re.search(r'"' + key + r'"\s*:\s*"([^"]*)"', text)
+        return m.group(1) if m else ""
+    return dict(type="zip", filename=_field("filename") or _field("title"),
+                title=_field("title"), files=files)
+
+
 def parse_spec(text, allowed_type=None):
     if not isinstance(text, str):
         raise ValueError("no text")
@@ -204,24 +315,48 @@ def parse_spec(text, allowed_type=None):
     if fence:
         t = fence.group(1).strip()
     data = None
-    # Prefer a whole-string parse first, then extract the first complete JSON object
-    # from prose or from replies that contain trailing explanation / extra objects.
-    try:
-        data = json.loads(t)
-    except Exception:
-        decoder = json.JSONDecoder()
-        pos = t.find("{")
+    last_err = None
+    variants = [t]
+    repaired = _repair_json_text(t)
+    if repaired != t:
+        variants.append(repaired)
+    # If only the opening quote/colon is missing, the model may still have emitted
+    # the closing quote. If not, add one before the final root brace after </html>.
+    if '"html":"' in repaired and not re.search(r'"html"\s*:\s*"', t):
+        end_tag = re.search(r'(?is)</html>', repaired)
+        if end_tag:
+            # Normalize whatever the model emitted after </html> into a closed JSON root.
+            # This covers missing opening/closing quotes and a missing final brace.
+            variants.append(repaired[:end_tag.end()] + '"\n}')
+    decoder = json.JSONDecoder(strict=False, object_pairs_hook=_merge_spec_pairs)
+    # Prefer a whole-string parse first, then the first valid spec-shaped object
+    # from prose. Nested code snippets without a type must not hijack the result.
+    for candidate in variants:
+        try:
+            obj = json.loads(candidate, object_pairs_hook=_merge_spec_pairs)
+            if _looks_like_spec(obj):
+                data = obj
+                break
+        except Exception as exc:
+            last_err = exc
+        pos = candidate.find("{")
         while pos >= 0:
             try:
-                obj, end = decoder.raw_decode(t[pos:])
-                if isinstance(obj, dict):
+                obj, end = decoder.raw_decode(candidate[pos:])
+                if _looks_like_spec(obj):
                     data = obj
                     break
-            except Exception:
-                pass
-            pos = t.find("{", pos + 1)
-        if data is None:
-            raise ValueError("回复中没有合法的 JSON 对象")
+            except Exception as exc:
+                last_err = exc
+            pos = candidate.find("{", pos + 1)
+        if data is not None:
+            break
+    if data is None:
+        data = _salvage_zip_spec(repaired)
+    if data is None:
+        if last_err is not None:
+            raise ValueError("回复中没有合法的 JSON 对象") from last_err
+        raise ValueError("回复中没有合法的 JSON 对象")
     if not isinstance(data, dict):
         raise ValueError("JSON 根节点必须是对象")
     spec = normalize_spec(data)
@@ -403,6 +538,60 @@ def export_xlsx(spec, outdir=OUTPUT_DIR):
     return path
 
 
+def _html_document(title, body):
+    body = re.sub(r"(?is)<\s*script.*?>.*?<\s*/\s*script\s*>", "", body)
+    body = re.sub(r"(?is)<\s*(?:iframe|object|embed)\b.*?>.*?<\s*/\s*(?:iframe|object)\s*>", "", body)
+    body = re.sub(r"(?is)<\s*(?:iframe|embed)\b[^>]*>", "", body)
+    body = re.sub(r"(?is)<\s*meta[^>]+http-equiv\s*=\s*['\"]?refresh[^>]*>", "", body)
+    body = re.sub(r"(?i)\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", body)
+    body = re.sub(r"(?i)javascript:", "", body)
+    if re.search(r"(?is)<\s*html", body):
+        return body
+    safe_title = html_lib.escape(_text(title, 160))
+    return ("<!doctype html>\n<html lang=\"zh-CN\"><head><meta charset=\"utf-8\">"
+            f"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>{safe_title}</title>"
+            "<style>body{font-family:'Microsoft YaHei',sans-serif;max-width:920px;margin:32px auto;padding:0 18px;"
+            "color:#1c2430;line-height:1.75}h1,h2,h3{color:#1f4e79}table{border-collapse:collapse;width:100%}"
+            "td,th{border:1px solid #d7dde6;padding:6px 8px}th{background:#eef4f9}code{background:#f1f4f8;padding:1px 4px}"
+            "pre{background:#0f172a;color:#e2e8f0;padding:12px;overflow:auto}</style></head><body>"
+            + body + "</body></html>")
+
+
+def export_md(spec, outdir=OUTPUT_DIR):
+    path = _unique_path(outdir, spec["filename"])
+    path.write_text(spec["content"], encoding="utf8")
+    return path
+
+
+def export_html(spec, outdir=OUTPUT_DIR):
+    path = _unique_path(outdir, spec["filename"])
+    path.write_text(_html_document(spec.get("title", ""), spec["html"]), encoding="utf8")
+    return path
+
+
+def export_zip(spec, outdir=OUTPUT_DIR):
+    path = _unique_path(outdir, spec["filename"])
+    seen = set()
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for entry in spec["files"]:
+            name = entry["name"]
+            base, dot, ext = name.rpartition(".")
+            if not base:
+                base, ext = name, "txt"
+            candidate = name
+            i = 1
+            while candidate.lower() in seen:
+                candidate = f"{base}_{i}.{ext}" if dot else f"{base}_{i}"
+                i += 1
+            seen.add(candidate.lower())
+            if entry.get("html"):
+                data = _html_document("", entry["html"])
+            else:
+                data = entry.get("md") or entry.get("content") or ""
+            zf.writestr(candidate, data.encode("utf8"))
+    return path
+
+
 def export_spec(spec, outdir=None):
     outdir = Path(outdir) if outdir else OUTPUT_DIR
     typ = spec["type"]
@@ -412,10 +601,19 @@ def export_spec(spec, outdir=None):
         path = export_pptx(spec, outdir)
     elif typ == "xlsx":
         path = export_xlsx(spec, outdir)
+    elif typ == "md":
+        path = export_md(spec, outdir)
+    elif typ == "html":
+        path = export_html(spec, outdir)
+    elif typ == "zip":
+        path = export_zip(spec, outdir)
     else:
         raise ValueError("unsupported type")
+    title = spec.get("title")
+    if not title and typ == "xlsx":
+        title = spec["sheets"][0].get("name")
     return dict(name=path.name, url="/outputs/" + urllib.parse.quote(path.name), type=typ, size=path.stat().st_size,
-                title=spec.get("title") or (spec["sheets"][0].get("name") if typ == "xlsx" else path.stem))
+                title=title or path.stem)
 
 
 def export_from_text(text, outdir=None, allowed_type=None):
