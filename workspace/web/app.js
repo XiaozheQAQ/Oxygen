@@ -58,19 +58,56 @@ const els = {
   editorStatus: $('#editorStatus'),
 };
 
+const COPY_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+const CODE_LANG_LABELS = {
+  cpp: 'C++', c: 'C', py: 'Python', python: 'Python', js: 'JavaScript', javascript: 'JavaScript',
+  ts: 'TypeScript', typescript: 'TypeScript', html: 'HTML', css: 'CSS', json: 'JSON',
+  java: 'Java', go: 'Go', golang: 'Go', rust: 'Rust', rs: 'Rust', sql: 'SQL',
+  bash: 'Shell', sh: 'Shell', shell: 'Shell', md: 'Markdown', markdown: 'Markdown',
+  yaml: 'YAML', yml: 'YAML', xml: 'XML', php: 'PHP', kt: 'Kotlin', swift: 'Swift',
+};
+
 function esc(s) {
-  return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-function renderMarkdown(src) {
+function codeBlockHTML(b) {
+  const lang = (b && b.lang) || '';
+  const label = CODE_LANG_LABELS[lang] || (lang ? lang.toUpperCase() : '代码');
+  const caret = b && b.live ? '<span class="stream-caret"></span>' : '';
+  return '<div class="code-block">' +
+    '<div class="code-head"><span class="code-lang">' + esc(label) + '</span>' +
+    '<button type="button" class="code-copy ripple" aria-label="复制代码" title="复制代码">' + COPY_ICON + '</button></div>' +
+    '<pre><code>' + esc((b && b.code || '').replace(/\n$/, '')) + caret + '</code></pre></div>';
+}
+
+function renderMarkdown(src, opts) {
+  const live = !!(opts && opts.liveFence);
   src = String(src || '').replace(/\r\n/g, '\n');
   const blocks = [];
-  src = src.replace(/```[a-zA-Z0-9_-]*\n?([\s\S]*?)```/g, (m, code) => {
-    blocks.push(esc(code.replace(/\n$/, '')));
+  // Closed fenced blocks. Requires a newline after the opening fence so inline
+  // triple backticks in prose are not treated as code.
+  src = src.replace(/```([a-zA-Z0-9_+-]*)[ \t]*\r?\n([\s\S]*?)```/g, (m, lang, code) => {
+    blocks.push({ lang: lang.toLowerCase(), code });
     return '\u0001' + (blocks.length - 1) + '\u0002';
   });
+  // Unterminated fence: while the model is still streaming, render the partial
+  // code with the same styled block so layout does not jump at completion.
+  const fenceStart = src.lastIndexOf('```');
+  if (fenceStart >= 0) {
+    const after = src.slice(fenceStart + 3);
+    const m = after.match(/^([a-zA-Z0-9_+-]*)[ \t]*\r?\n?([\s\S]*)$/);
+    if (m && !/```/.test(after)) {
+      blocks.push({ lang: m[1].toLowerCase(), code: m[2], live });
+      src = src.slice(0, fenceStart) + '\u0001' + (blocks.length - 1) + '\u0002';
+    }
+  }
   src = esc(src);
   const inlines = [];
   src = src.replace(/`([^`\n]+)`/g, (m, code) => {
@@ -113,7 +150,7 @@ function renderMarkdown(src) {
   }
   closeP(); closeList();
   html = html.replace(/\u0003(\d+)\u0004/g, (m, i) => '<code>' + inlines[i] + '</code>');
-  html = html.replace(/\u0001(\d+)\u0002/g, (m, i) => '<pre><code>' + blocks[i] + '</code></pre>');
+  html = html.replace(/\u0001(\d+)\u0002/g, (m, i) => codeBlockHTML(blocks[Number(i)]));
   return html;
 }
 
@@ -384,6 +421,34 @@ function scheduleScroll() {
   scrollTick = requestAnimationFrame(() => { scrollTick = null; scrollBottom(); });
 }
 
+async function copyCodeText(text, btn) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch (e) { ok = false; }
+  }
+  if (btn && ok) {
+    btn.classList.add('copied');
+    btn.innerHTML = CHECK_ICON;
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = COPY_ICON; }, 1500);
+  }
+  toast(ok ? '代码已复制' : '复制失败，请手动选择复制');
+}
+
 function createAssistantStream() {
   els.welcome.style.display = 'none';
   const wrap = document.createElement('div');
@@ -488,7 +553,7 @@ async function sendMessage() {
       if (full) {
         if (!gotDelta) { gotDelta = true; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
         acc = full;
-        stream.bubble.innerHTML = renderMarkdown(acc);
+        stream.bubble.innerHTML = renderMarkdown(acc, { liveFence: true });
         scheduleScroll();
       }
     } else if (event === 'status') {
@@ -506,7 +571,7 @@ async function sendMessage() {
       if (!piece) return;
       if (!gotDelta) { gotDelta = true; acc = ''; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
       acc += piece;
-      stream.bubble.innerHTML = renderMarkdown(acc);
+      stream.bubble.innerHTML = renderMarkdown(acc, { liveFence: true });
       scheduleScroll();
     } else if (event === 'error') {
       errorMsg = (data && data.message) || '生成失败';
@@ -516,9 +581,12 @@ async function sendMessage() {
   };
 
   try {
+    els.chat.classList.add('generating');
     await streamChat({ message: text, mode }, handleEvent);
   } catch (e) {
     errorMsg = errorMsg || e.message || '请求失败';
+  } finally {
+    els.chat.classList.remove('generating');
   }
 
   // finalize bubble
@@ -596,8 +664,14 @@ async function resetConversation() {
 }
 
 function autoSize() {
-  els.input.style.height = 'auto';
-  els.input.style.height = Math.min(160, els.input.scrollHeight) + 'px';
+  const ta = els.input;
+  ta.style.height = 'auto';
+  // Quantize to whole text lines (line-height 24 + 20px padding) so the single
+  // line state stays exactly 44px and growth happens in smooth 24px steps.
+  const lines = Math.max(1, Math.round((ta.scrollHeight - 20) / 24));
+  const capped = lines > 5;
+  ta.style.height = (capped ? 160 : lines * 24 + 20) + 'px';
+  ta.classList.toggle('scrollable', capped);
 }
 
 function bindEvents() {
@@ -631,6 +705,14 @@ function bindEvents() {
     if (!target) return;
     const rect = target.getBoundingClientRect();
     spawnRipple(target, rect.left + rect.width / 2, rect.top + rect.height / 2);
+  });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('.code-copy');
+    if (!btn) return;
+    const block = btn.closest('.code-block');
+    const code = block && block.querySelector('code');
+    if (!code) return;
+    copyCodeText(code.textContent.replace(/\n$/, ''), btn);
   });
   els.newChat.addEventListener('click', resetConversation);
   els.clearMem.addEventListener('click', resetConversation);
