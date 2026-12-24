@@ -156,6 +156,18 @@ function suggestItems() {
         prompt: '请生成一份项目启动会议纪要 Word 文档，项目名称为智慧校园升级，包含会议信息、讨论要点、行动项和后续安排。' },
     ];
   }
+  if (state.mode === 'search') {
+    return [
+      { tag: '前端', title: 'Layui CDN 官方引入方式', sub: '检索官方文档与可用 CDN 地址', mode: 'search',
+        prompt: 'Layui 最新版 CDN 怎么引入？请给出官方地址和示例。' },
+      { tag: '游戏', title: 'HTML5 贪吃蛇实现要点', sub: '检索 Canvas 游戏循环与常见问题', mode: 'search',
+        prompt: 'HTML5 Canvas 贪吃蛇游戏怎么实现？有哪些关键步骤和常见坑？' },
+      { tag: '资讯', title: '本地大模型最新进展', sub: '检索近期公开资料并附来源', mode: 'search',
+        prompt: '最近本地大模型推理和量化有哪些值得关注的新进展？' },
+      { tag: '生活', title: '周末短途出行建议', sub: '结合实时网页信息整理', mode: 'search',
+        prompt: '帮我搜索周末适合短途放松的活动建议，并给出参考来源。' },
+    ];
+  }
   if (state.mode === 'code') {
     return [
       { tag: 'Python', title: '统计单词出现次数', sub: '字典统计并按次数排序', mode: 'code',
@@ -208,6 +220,13 @@ function replayAnimation(el) {
 }
 
 function updateHeader() {
+  if (state.mode === 'search') {
+    els.modeTitle.textContent = '联网搜索';
+    els.modeSub.textContent = '实时检索公开网页 · 整理答案 · 附来源链接';
+    els.input.placeholder = '输入要搜索的问题，例如：Layui 最新 CDN 怎么引入？';
+    els.welcomeText.textContent = '我会联网检索公开网页，结合来源整理答案，并在下方列出参考链接。';
+    return;
+  }
   if (state.mode === 'work') {
     els.modeTitle.textContent = '工作目录';
     els.modeSub.textContent = '列目录 · 读取 · 新建 · 覆盖保存（自动备份）· 不提供删除';
@@ -235,7 +254,7 @@ function updateHeader() {
 }
 
 function setMode(mode) {
-  state.mode = ['office', 'encyclopedia', 'code', 'work'].includes(mode) ? mode : 'office';
+  state.mode = ['office', 'encyclopedia', 'search', 'code', 'work'].includes(mode) ? mode : 'office';
   els.modeSwitch.querySelectorAll('button').forEach((b) => {
     const active = b.dataset.mode === state.mode;
     b.classList.toggle('active', active);
@@ -360,6 +379,22 @@ function fileCardsHTML(files) {
   }).join('') + '</div>';
 }
 
+function sourcesHTML(sources) {
+  if (!Array.isArray(sources) || !sources.length) return '';
+  const items = sources.map((s, i) => {
+    let host = '';
+    try { host = new URL(s.url).hostname.replace(/^www\./, ''); } catch (e) { host = s.url || ''; }
+    return `<a class="source-card ripple" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">
+      <span class="source-num">${i + 1}</span>
+      <span class="source-body">
+        <span class="source-title">${esc(s.title || host || '来源')}</span>
+        <span class="source-url">${esc(host)}</span>
+      </span>
+    </a>`;
+  }).join('');
+  return `<div class="sources"><div class="sources-title">参考来源 · ${sources.length}</div>${items}</div>`;
+}
+
 function makeAvatar(role) {
   const d = document.createElement('div');
   d.className = 'avatar';
@@ -377,6 +412,9 @@ function appendStaticMessage(msg) {
   else bubble.innerHTML = renderMarkdown(msg.content);
   if (msg.role === 'assistant' && msg.files && msg.files.length) {
     bubble.insertAdjacentHTML('beforeend', fileCardsHTML(msg.files));
+  }
+  if (msg.role === 'assistant' && msg.sources && msg.sources.length) {
+    bubble.insertAdjacentHTML('beforeend', sourcesHTML(msg.sources));
   }
   if (msg.role === 'assistant' && msg.kind === 'error') bubble.classList.add('error-text');
   wrap.appendChild(bubble);
@@ -499,8 +537,17 @@ async function sendMessage() {
 
   const handleEvent = (event, data) => {
     if (event === 'meta') {
-      if (mode === 'office' && !gotDelta) {
-        setBubbleStatus(stream.bubble, '正在理解需求并准备文件...');
+      if (!gotDelta) {
+        if (mode === 'office') setBubbleStatus(stream.bubble, '正在理解需求并准备文件...');
+        else if (mode === 'search') setBubbleStatus(stream.bubble, '正在联网搜索...');
+      }
+    } else if (event === 'replace') {
+      const full = (data && data.text) || '';
+      if (full) {
+        if (!gotDelta) { gotDelta = true; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
+        acc = full;
+        stream.bubble.innerHTML = renderMarkdown(acc);
+        scheduleScroll();
       }
     } else if (event === 'status') {
       if (!gotDelta && data && data.text) setBubbleStatus(stream.bubble, data.text);
@@ -543,6 +590,9 @@ async function sendMessage() {
   if (doneMsg && doneMsg.files && doneMsg.files.length) {
     stream.bubble.insertAdjacentHTML('beforeend', fileCardsHTML(doneMsg.files));
   }
+  if (doneMsg && doneMsg.sources && doneMsg.sources.length) {
+    stream.bubble.insertAdjacentHTML('beforeend', sourcesHTML(doneMsg.sources));
+  }
   if (doneMsg && doneMsg.raw_snippet) {
     const details = document.createElement('details');
     details.className = 'raw';
@@ -550,15 +600,26 @@ async function sendMessage() {
     stream.bubble.appendChild(details);
   }
   if (isError) stream.bubble.classList.add('error-text');
-  if (finalEvent && finalEvent.stats && doneMsg && doneMsg.kind === 'office') {
-    const meta = document.createElement('div');
+  if (finalEvent && finalEvent.stats && doneMsg) {
     const stats = finalEvent.stats;
-    const suffix = stats.file_type ? ' · ' + String(stats.file_type).toUpperCase() : '';
-    meta.className = 'msg-meta';
-    if (stats.reused) meta.textContent = '已重新提供上一份文件' + suffix;
-    else if (stats.recovered_from_code) meta.textContent = '已从模型代码块保存为 HTML 文件';
-    else meta.textContent = '办公文档已生成 · 模型 ' + (stats.model || '') + suffix;
-    stream.wrap.insertAdjacentElement('afterend', meta);
+    let metaText = '';
+    if (doneMsg.kind === 'office') {
+      const suffix = stats.file_type ? ' · ' + String(stats.file_type).toUpperCase() : '';
+      if (stats.reused) metaText = '已重新提供上一份文件' + suffix;
+      else if (stats.recovered_from_code) metaText = '已从模型代码块保存为 ' + String(stats.file_type || 'file').toUpperCase() + ' 文件';
+      else metaText = '办公文档已生成 · 模型 ' + (stats.model || '') + suffix;
+    } else if (doneMsg.kind === 'search') {
+      metaText = '联网搜索 · ' + (doneMsg.sources ? doneMsg.sources.length : 0) + ' 个来源 · 模型 ' + (stats.model || '');
+    } else if (doneMsg.kind === 'code' && (stats.checked && stats.checked.length || stats.repaired)) {
+      metaText = '代码已校验' + (stats.repaired ? '并自动修复' : '') +
+        (stats.checked && stats.checked.length ? ' · ' + stats.checked.join('/') : '') + ' · 模型 ' + (stats.model || '');
+    }
+    if (metaText) {
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      meta.textContent = metaText;
+      stream.wrap.insertAdjacentElement('afterend', meta);
+    }
   }
   scrollBottom();
   setBusyUI(false);

@@ -34,6 +34,7 @@ sys.path.insert(0, str(WORK / "src"))
 
 from chat import Server, load_tokenizer, SYS_PROMPT as ENCY_PROMPT
 import office_tools as OT
+import web_tools as WT
 
 WEB_DIR = WORK / "web"
 OUTPUT_DIR = WORK / "outputs"
@@ -47,12 +48,22 @@ DEFAULT_AGENT_MODEL = WORK / "exports/oxygen4b_agent/gguf/oxygen-4b-agent-Q8_0.g
 WORK_DIR = WORK / "work"
 
 CODE_PROMPT = (
-    "你是 Oxygen 编码助手，擅长写出正确、完整、可直接运行的中文注释代码。\n"
+    "你是 Oxygen 编码助手，目标是尽量一次给出可运行、可验证的完整代码。\n"
     "回答原则:\n"
     "1. 先用一两句话说明思路，再给出完整代码，代码放在 Markdown 代码块中并标注语言。\n"
-    "2. 代码要处理边界情况，变量命名清晰，必要时补充简短的使用示例。\n"
-    "3. 不确定时说明假设，不要编造不存在的 API；不要声称已经执行或修改了用户文件。\n"
-    "4. 只输出文字和代码，不执行任何系统或文件操作。"
+    "2. 单文件 HTML 游戏或页面必须包含完整 <!DOCTYPE html>、CSS 和 JavaScript，实现初始化、事件处理、游戏循环、计分和重开，不要只给片段、TODO 或占位符。\n"
+    "3. 使用第三方库、框架或 CDN 时，必须把检索到的准确链接真正写进 <link> 或 <script> 标签，不能只在文字里声称使用了某个库。\n"
+    "4. 代码要处理边界情况，变量命名清晰，必要时补充简短的使用示例；不确定时说明假设，不编造 API。\n"
+    "5. 只输出文字和代码，不执行任何系统或文件操作，不要声称已经执行或修改了用户文件。"
+)
+
+SEARCH_PROMPT = (
+    "你是 Oxygen 联网搜索助手。请根据提供的网页搜索结果回答用户问题。\n"
+    "规则:\n"
+    "1. 优先使用搜索结果中的事实，引用来源时在句末标注 [1]、[2] 等编号。\n"
+    "2. 不要编造来源或链接；结果不足时明确说明，不要假装已经验证。\n"
+    "3. 回答结构清晰、具体，必要时分点说明。\n"
+    "4. 使用简体中文回答。"
 )
 TEXT_EXTENSIONS = {".txt", ".md", ".py", ".js", ".ts", ".html", ".css", ".json", ".csv",
                    ".xml", ".yaml", ".yml", ".ini", ".log", ".bat", ".cmd", ".ps1",
@@ -206,6 +217,17 @@ def sanitize_history(messages):
                 item["files"] = clean_files
         if m.get("kind"):
             item["kind"] = str(m["kind"])[:20]
+        sources = m.get("sources")
+        if role == "assistant" and isinstance(sources, list):
+            clean_sources = []
+            for s in sources:
+                if isinstance(s, dict) and isinstance(s.get("url"), str):
+                    clean_sources.append(dict(title=str(s.get("title") or "")[:160],
+                                              url=s["url"][:500],
+                                              snippet=str(s.get("snippet") or "")[:360],
+                                              source=str(s.get("source") or "web")[:30]))
+            if clean_sources:
+                item["sources"] = clean_sources
         out.append(item)
     return out
 
@@ -375,6 +397,37 @@ def spec_from_html_code(message, text, explicit=None):
     title = html_title_from_message(message)
     try:
         return OT.normalize_spec(dict(type="html", filename=title, title=title, html=html_code))
+    except Exception:
+        return None
+
+
+def extract_markdown_code_block(text):
+    t = str(text or "").strip()
+    m = re.match(r"^```(?:markdown|md)?[ \t]*\r?\n(.*)\r?\n```\s*$", t, flags=re.S | re.I)
+    if m:
+        return m.group(1).strip()
+    if re.search(r"^#{1,3}\s+\S", t, flags=re.M) and "{" not in t[:20]:
+        return t
+    return ""
+
+
+def markdown_title_from_message(message):
+    t = str(message or "").strip()
+    t = re.sub(r"^(?:请|帮我|麻烦|给我)?\s*(?:生成|写|做|制作|创建|整理)?\s*(?:一份|一个|份)?\s*", "", t, flags=re.I)
+    t = re.split(r"[，。,.;；]", t)[0].strip()
+    t = re.sub(r"\s*(?:markdown|md)?\s*(?:文档|文件)?\s*$", "", t, flags=re.I)
+    return t[:30] or "Markdown 文档"
+
+
+def spec_from_markdown_code(message, text, explicit=None):
+    if not (explicit == "md" or (explicit is None and office_type_hint(message) == "md")):
+        return None
+    content = extract_markdown_code_block(text)
+    if not content:
+        return None
+    title = markdown_title_from_message(message)
+    try:
+        return OT.normalize_spec(dict(type="md", filename=title, title=title, content=content))
     except Exception:
         return None
 
@@ -614,7 +667,7 @@ class AppState:
 
     def handle_chat(self, body, emit):
         message = (body.get("message") or "").strip()
-        mode = body.get("mode") if body.get("mode") in ("office", "encyclopedia", "code") else "office"
+        mode = body.get("mode") if body.get("mode") in ("office", "encyclopedia", "code", "search") else "office"
         office_type = body.get("office_type") if body.get("office_type") in (
             "auto", "docx", "pptx", "xlsx", "md", "html", "zip") else "auto"
         if not message:
@@ -630,15 +683,19 @@ class AppState:
                     self._chat_office(message, office_type, emit)
                 elif mode == "code":
                     self._chat_code(message, emit)
+                elif mode == "search":
+                    self._chat_search(message, emit)
                 else:
                     self._chat_encyclopedia(message, emit)
             finally:
                 self.busy = False
 
-    def _append_turn(self, user_text, assistant_text, files=None, kind="chat"):
+    def _append_turn(self, user_text, assistant_text, files=None, kind="chat", sources=None):
         msg = dict(role="assistant", content=assistant_text, kind=kind)
         if files:
             msg["files"] = files
+        if sources:
+            msg["sources"] = WT.compact_sources(sources)
         self.history.append(dict(role="user", content=user_text))
         self.history.append(msg)
         self.save_history()
@@ -670,20 +727,115 @@ class AppState:
                           stats=dict(model=self.entry["name"], mode="encyclopedia", prompt_tokens=n,
                                      chars=len(reply))))
 
-    def _chat_code(self, message, emit):
+    def _chat_search(self, message, emit):
+        emit("meta", dict(model=self.entry["name"], mode="search", prompt_tokens=0))
+        emit("status", dict(text="正在联网搜索...", progress=False))
         try:
-            prompt, n = build_prompt(self.tok, CODE_PROMPT, self.history, message, self.args.max_prompt_tokens)
+            sources = WT.search_and_read(message, max_results=5, read_top=2)
+        except Exception:
+            sources = []
+        libs = WT.detect_libraries(message)
+        cdn_infos = []
+        if libs:
+            emit("status", dict(text="正在核验最新官方 CDN 信息...", progress=False))
+            for lib in libs:
+                info = WT.resolve_cdn(lib)
+                if info:
+                    cdn_infos.append(info)
+        verified_sources = []
+        for info in cdn_infos:
+            verified_sources.append(dict(
+                title=f"{info['name']} {info['version']} · jsDelivr 官方 CDN",
+                url=f"https://www.jsdelivr.com/package/npm/{info['package']}",
+                snippet=" ".join(info.get("urls") or []),
+                source="jsdelivr",
+            ))
+        if verified_sources:
+            sources = verified_sources + list(sources)
+        clean_sources = WT.compact_sources(sources, limit=6)
+        if not sources:
+            reply = "没有检索到公开网页结果，请检查网络连接或换一个更具体的关键词。"
+            emit("delta", dict(text=reply))
+            self._append_turn(message, reply, kind="search", sources=[])
+            emit("done", dict(message=dict(role="assistant", content=reply, kind="search", sources=[]),
+                              stats=dict(model=self.entry["name"], mode="search", prompt_tokens=0,
+                                         chars=len(reply), source_count=0)))
+            return
+        emit("status", dict(text=f"已找到 {len(sources)} 个来源，正在整理答案...", progress=False))
+        verified_note = ""
+        if cdn_infos:
+            verified_note = ("\n\n已核验的最新官方 CDN 信息（优先采用；若与搜索摘要冲突，以这里为准）：\n" +
+                             WT.cdn_context(cdn_infos))
+        user_content = (f"用户问题：{message}\n\n联网搜索结果：\n" +
+                        WT.format_sources(sources, max_chars=3000) + verified_note +
+                        "\n\n请基于以上结果回答用户，并在引用处标注 [编号]。")
+        try:
+            prompt, n = build_prompt(self.tok, SEARCH_PROMPT, [], user_content, min(self.args.max_prompt_tokens, 1800))
+        except ValueError:
+            user_content = (f"用户问题：{message}\n\n联网搜索结果：\n" +
+                            WT.format_sources(sources, max_chars=1700) +
+                            "\n\n请基于以上结果回答，并标注 [编号]。")
+            try:
+                prompt, n = build_prompt(self.tok, SEARCH_PROMPT, [], user_content, 1800)
+            except Exception as exc:
+                self.emit_error(emit, str(exc))
+                return
+        def on_chunk(chunk, total):
+            emit("delta", dict(text=chunk))
+
+        max_new = max(512, min(900, self.args.context - n - 64))
+        try:
+            raw = stream_model(self.server.base_url, prompt, max_new,
+                               self.args.temperature, self.args.top_p, self.args.top_k, on_chunk)
+        except Exception as exc:
+            self.emit_error(emit, f"模型请求失败: {exc}")
+            return
+        reply = raw.strip() or "抱歉，未能根据搜索结果生成有效回答，请重试。"
+        if not raw.strip():
+            emit("delta", dict(text=reply))
+        self._append_turn(message, reply, kind="search", sources=clean_sources)
+        emit("done", dict(message=dict(role="assistant", content=reply, kind="search", sources=clean_sources),
+                          stats=dict(model=self.entry["name"], mode="search", prompt_tokens=n,
+                                     chars=len(reply), source_count=len(clean_sources))))
+
+    def _chat_code(self, message, emit):
+        emit("meta", dict(model=self.entry["name"], mode="code", prompt_tokens=0))
+        libs = WT.detect_libraries(message)
+        cdn_infos, sources, context_parts = [], [], []
+        if libs:
+            emit("status", dict(text="正在核验官方 CDN 与文档...", progress=False))
+            for lib in libs:
+                info = WT.resolve_cdn(lib)
+                if info:
+                    cdn_infos.append(info)
+        if libs or re.search(r"官方文档|文档|api|cdn|版本|用法|报错|错误|安装|依赖|框架|库", message, flags=re.I):
+            emit("status", dict(text="正在检索相关文档...", progress=False))
+            q = (" ".join(libs) + " 官方文档 示例") if libs else (message[:160] + " 官方文档")
+            try:
+                sources = WT.search_web(q, max_results=4)
+            except Exception:
+                sources = []
+        if cdn_infos:
+            context_parts.append("已核验的官方 CDN 资源（必须原样写进 <link>/<script>，不能只口头声称使用）：\n" +
+                                 WT.cdn_context(cdn_infos))
+        if sources:
+            context_parts.append("联网检索到的文档摘要：\n" + WT.format_sources(sources, max_chars=1700))
+        user_content = message + (("\n\n" + "\n\n".join(context_parts)) if context_parts else "")
+        try:
+            prompt, n = build_prompt(self.tok, CODE_PROMPT, self.history, user_content,
+                                     min(self.args.max_prompt_tokens, 1800))
         except ValueError as exc:
             self.emit_error(emit, str(exc))
             return
         emit("meta", dict(model=self.entry["name"], mode="code", prompt_tokens=n))
-        emit("status", dict(text="正在编写代码...", progress=False))
+        emit("status", dict(text="正在编写并校验代码...", progress=False))
 
         def on_chunk(chunk, total):
             emit("delta", dict(text=chunk))
 
+        max_new = max(768, min(1800, self.args.context - n - 64))
         try:
-            raw = stream_model(self.server.base_url, prompt, self.args.max_new,
+            raw = stream_model(self.server.base_url, prompt, max_new,
                                self.args.temperature, self.args.top_p, self.args.top_k, on_chunk)
         except Exception as exc:
             self.emit_error(emit, f"模型请求失败: {exc}")
@@ -691,10 +843,39 @@ class AppState:
         reply = raw.strip() or "抱歉, 本次没有生成有效代码, 请换个问法再试."
         if not raw.strip():
             emit("delta", dict(text=reply))
-        self._append_turn(message, reply, kind="code")
-        emit("done", dict(message=dict(role="assistant", content=reply, kind="code"),
+        if cdn_infos:
+            fixed = WT.ensure_cdn_in_code_reply(reply, cdn_infos)
+            if fixed != reply:
+                reply = fixed
+                emit("replace", dict(text=reply))
+        check = WT.validate_code_reply(reply)
+        repaired = False
+        if not check["ok"]:
+            emit("status", dict(text="检测到代码语法问题，正在自动修复...", progress=False))
+            repair_user = ("以下回答中的代码存在语法或结构问题，请修复并输出完整修复后的回答。\n"
+                           "需要修复的问题：\n" + "\n".join("- " + x for x in check["issues"]) +
+                           "\n\n原回答：\n" + reply[-6500:])
+            try:
+                rprompt, rn = build_prompt(self.tok, CODE_PROMPT, [], repair_user, 1800)
+                rmax = max(768, min(1800, self.args.context - rn - 64))
+                fixed_raw = stream_model(self.server.base_url, rprompt, rmax, 0.1,
+                                         self.args.top_p, self.args.top_k, None)
+                fixed = fixed_raw.strip()
+                if fixed:
+                    if cdn_infos:
+                        fixed = WT.ensure_cdn_in_code_reply(fixed, cdn_infos)
+                    check2 = WT.validate_code_reply(fixed)
+                    if check2["ok"] or len(check2["issues"]) < len(check["issues"]):
+                        reply, check, repaired = fixed, check2, True
+                        emit("replace", dict(text=reply))
+            except Exception:
+                pass
+        clean_sources = WT.compact_sources(sources, limit=4)
+        self._append_turn(message, reply, kind="code", sources=clean_sources)
+        emit("done", dict(message=dict(role="assistant", content=reply, kind="code", sources=clean_sources),
                           stats=dict(model=self.entry["name"], mode="code", prompt_tokens=n,
-                                     chars=len(reply))))
+                                     chars=len(reply), checked=check.get("checked", []),
+                                     repaired=repaired, issues=check.get("issues", []))))
 
     def _chat_office(self, message, office_type, emit):
         explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
@@ -714,11 +895,29 @@ class AppState:
                                   stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
                                              file_type=typ, chars=len(summary), reused=True)))
                 return
+        libs = WT.detect_libraries(message)
+        cdn_infos = []
+        if libs:
+            emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0, office_type=office_type))
+            emit("status", dict(text="正在核验官方 CDN 资源...", progress=False))
+            for lib in libs:
+                info = WT.resolve_cdn(lib)
+                if info:
+                    cdn_infos.append(info)
         user_prompt = message
         if explicit:
             labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
                       "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}
             user_prompt = message + f"\n\n请生成一份{labels[explicit]}, 只输出 type 为 {explicit} 的 JSON."
+        if cdn_infos:
+            user_prompt += ("\n\n已核验的官方 CDN 资源（必须在 HTML 的 <link>/<script> 中实际引入，"
+                            "不能只在文字中声称使用）：\n" + WT.cdn_context(cdn_infos))
+            try:
+                doc_results = WT.search_web(" ".join(libs) + " 表单 登录 示例 官方文档", max_results=3)
+                if doc_results:
+                    user_prompt += "\n\n联网检索摘要：\n" + WT.format_sources(doc_results, max_chars=1300)
+            except Exception:
+                pass
         try:
             prompt, n = build_prompt(self.tok, OT.OFFICE_SYS_PROMPT, self.history, user_prompt,
                                      min(self.args.max_prompt_tokens, 1800))
@@ -747,7 +946,7 @@ class AppState:
         wants_file = bool(explicit) or is_file_request(message, office_type)
 
         def code_html_spec(text):
-            return spec_from_html_code(message, text, explicit)
+            return spec_from_html_code(message, text, explicit) or spec_from_markdown_code(message, text, explicit)
 
         try:
             raw = gen(prompt, context_cap(n, self.args.office_max_new), self.args.office_temperature)
@@ -810,6 +1009,8 @@ class AppState:
                 parse_err = str(exc)
 
         if spec is not None:
+            if spec.get("type") == "html" and cdn_infos:
+                spec["html"] = WT.ensure_cdn_in_html(spec.get("html", ""), cdn_infos)
             try:
                 meta = OT.export_spec(spec, outdir=OUTPUT_DIR)
             except Exception as exc:

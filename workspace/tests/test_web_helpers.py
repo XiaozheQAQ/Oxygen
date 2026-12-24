@@ -47,6 +47,14 @@ class FollowupTests(unittest.TestCase):
         self.assertEqual(W.missing_requested_files(msg, partial), ["接口说明.md", "index.html"])
         self.assertEqual(W.missing_requested_files(msg, {"type": "md", "content": "x"}), [])
 
+    def test_markdown_code_block_recovery(self):
+        raw = "```markdown\n# 接口说明\n\n## 参数\n| 名称 | 类型 |\n|---|---|\n| id | string |\n```"
+        spec = W.spec_from_markdown_code("请生成一份接口说明 Markdown 文档", raw, None)
+        self.assertIsNotNone(spec)
+        self.assertEqual(spec["type"], "md")
+        self.assertIn("# 接口说明", spec["content"])
+        self.assertIsNone(W.spec_from_markdown_code("写一份工作总结 Word 文档", raw, None))
+
     def test_extract_html_requires_complete_document(self):
         self.assertEqual(W.extract_html_code_block("```html\n<!DOCTYPE html><html>"), "")
         raw = "说明\n```html\n<html><body>ok</body></html>\n```"

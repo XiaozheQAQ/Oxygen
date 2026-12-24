@@ -537,6 +537,36 @@ a { color: inherit; }
 .file-sub { display: block; font-size: 11.5px; color: var(--md-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .file-dl { font-size: 12px; color: var(--md-primary); font-weight: 700; padding: 5px 11px; border-radius: 99px; background: var(--md-primary-container); flex: 0 0 auto; transition: background-color var(--dur-medium) var(--ease-standard); }
 .file-card:hover .file-dl { background: #c5dbfc; }
+.sources { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(196, 198, 208, .7); display: flex; flex-direction: column; gap: 6px; }
+.sources-title { color: var(--md-on-surface-variant); font-size: 11.5px; font-weight: 700; letter-spacing: .2px; }
+.source-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  background: var(--md-surface-container-low);
+  color: var(--md-on-surface);
+  text-decoration: none;
+  transition: background-color var(--dur-medium) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+}
+.source-card:hover { background: var(--md-primary-container); transform: translateX(2px); }
+.source-card:active { transform: scale(.995); }
+.source-num {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  font-size: 11px;
+  font-weight: 800;
+}
+.source-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.source-title { font-size: 12.5px; font-weight: 650; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-url { color: var(--md-outline); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-meta { margin: -13px 0 0 44px; color: var(--md-outline); font-size: 11.5px; }
 details.raw { margin-top: 8px; font-size: 12px; color: var(--md-on-surface-variant); }
 details.raw summary { cursor: pointer; }

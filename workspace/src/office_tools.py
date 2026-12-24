@@ -540,12 +540,11 @@ def export_xlsx(spec, outdir=OUTPUT_DIR):
 
 
 def _html_document(title, body):
-    body = re.sub(r"(?is)<\s*script.*?>.*?<\s*/\s*script\s*>", "", body)
+    # Generated pages may intentionally contain game logic, inline scripts and CDN
+    # references requested by the user. Only strip embedded frames and auto-refresh.
     body = re.sub(r"(?is)<\s*(?:iframe|object|embed)\b.*?>.*?<\s*/\s*(?:iframe|object)\s*>", "", body)
     body = re.sub(r"(?is)<\s*(?:iframe|embed)\b[^>]*>", "", body)
     body = re.sub(r"(?is)<\s*meta[^>]+http-equiv\s*=\s*['\"]?refresh[^>]*>", "", body)
-    body = re.sub(r"(?i)\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", body)
-    body = re.sub(r"(?i)javascript:", "", body)
     if re.search(r"(?is)<\s*html", body):
         return body
     safe_title = html_lib.escape(_text(title, 160))

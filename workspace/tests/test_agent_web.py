@@ -110,7 +110,8 @@ def main():
             assert "#" in data.decode("utf8")
         elif typ == "html":
             page = data.decode("utf8").lower()
-            assert "<html" in page and "<script" not in page
+            assert "<html" in page and "<script" in page, "generated HTML game must keep JavaScript"
+            assert len(page) > 500, len(page)
             html_url = item["url"]
             # The immediate short follow-up must reuse the file just generated.
             f_events, f_secs = sse(dict(message="游戏呢)", mode="office"))

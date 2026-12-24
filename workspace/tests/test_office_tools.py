@@ -83,17 +83,24 @@ class ExportTests(unittest.TestCase):
 
             html = OT.parse_spec(json.dumps(dict(
                 type="html", filename="活动页", title="<script>x</script>活动页",
-                html='<h1 onclick="x()">活动报名</h1><script>alert(1)</script>'
-                     '<iframe src="https://example.com"></iframe><p>周六下午</p>'
-                     '<a href="javascript:alert(2)">链接</a>',
+                html='<h1 onclick="startGame()">活动报名</h1>'
+                     '<script>function startGame(){ return true; }</script>'
+                     '<iframe src="https://example.com"></iframe>'
+                     '<meta http-equiv="refresh" content="0;url=https://example.com">'
+                     '<p>周六下午</p>',
             ), ensure_ascii=False))
             meta_html = OT.export_spec(html, outdir=out)
             page = (out / meta_html["name"]).read_text(encoding="utf8")
             self.assertIn("活动报名", page)
-            self.assertNotIn("<script", page.lower())
+            # Generated games/pages need their JavaScript and inline handlers intact.
+            self.assertIn("<script", page.lower())
+            self.assertIn("startgame", page.lower())
+            self.assertIn("onclick=", page.lower())
+            # Frames and auto-refresh are still stripped; title HTML is escaped.
             self.assertNotIn("<iframe", page.lower())
-            self.assertNotIn("onclick=", page.lower())
-            self.assertNotIn("javascript:", page.lower())
+            self.assertNotIn('http-equiv="refresh"', page.lower())
+            self.assertNotIn("<script>x</script>", page.lower())
+            self.assertIn("&lt;script&gt;", page.lower())
 
             pkg = OT.parse_spec(json.dumps(dict(
                 type="zip", filename="资料包",
