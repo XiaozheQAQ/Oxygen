@@ -1,6 +1,6 @@
 /* Oxygen web agent front-end (vanilla JS, no external dependencies) */
 const state = {
-  mode: 'office',
+  mode: 'auto',
   models: [],
   current: null,
   history: [],
@@ -23,7 +23,7 @@ const $ = (s) => document.querySelector(s);
 const els = {
   newChat: $('#newChat'),
   clearMem: $('#clearMem'),
-  modeSwitch: $('#modeSwitch'),
+  workToggle: $('#workToggle'),
   modelList: $('#modelList'),
   statusDot: $('#statusDot'),
   statusText: $('#statusText'),
@@ -144,54 +144,17 @@ function setStatus(kind, text) {
 }
 
 function suggestItems() {
-  if (state.mode === 'office') {
-    return [
-      { tag: 'Word', title: '市场部季度工作总结', sub: '含工作概述、成果、问题与计划', mode: 'office', type: 'docx',
-        prompt: '请帮我做一份市场部2026年第四季度工作总结 Word 文档，包含工作概述、主要成果、存在问题和下季度计划。' },
-      { tag: 'PPT', title: '新产品发布演示', sub: '5 页以上，含亮点与要点', mode: 'office', type: 'pptx',
-        prompt: '请生成一份公司新产品发布会 PPT，产品是智能会议纪要助手，面向企业客户。' },
-      { tag: 'Excel', title: '差旅费用报销台账', sub: '含表头、示例数据与合计列', mode: 'office', type: 'xlsx',
-        prompt: '请做一个公司差旅费用报销台账 Excel 表格，包含日期、申请人、部门、事由、交通费、住宿费、合计和审批状态，并填入几行示例数据。' },
-      { tag: 'Word', title: '项目启动会议纪要', sub: '会议信息、讨论要点与行动项', mode: 'office', type: 'docx',
-        prompt: '请生成一份项目启动会议纪要 Word 文档，项目名称为智慧校园升级，包含会议信息、讨论要点、行动项和后续安排。' },
-    ];
-  }
-  if (state.mode === 'search') {
-    return [
-      { tag: '前端', title: 'Layui CDN 官方引入方式', sub: '检索官方文档与可用 CDN 地址', mode: 'search',
-        prompt: 'Layui 最新版 CDN 怎么引入？请给出官方地址和示例。' },
-      { tag: '游戏', title: 'HTML5 贪吃蛇实现要点', sub: '检索 Canvas 游戏循环与常见问题', mode: 'search',
-        prompt: 'HTML5 Canvas 贪吃蛇游戏怎么实现？有哪些关键步骤和常见坑？' },
-      { tag: '资讯', title: '本地大模型最新进展', sub: '检索近期公开资料并附来源', mode: 'search',
-        prompt: '最近本地大模型推理和量化有哪些值得关注的新进展？' },
-      { tag: '生活', title: '周末短途出行建议', sub: '结合实时网页信息整理', mode: 'search',
-        prompt: '帮我搜索周末适合短途放松的活动建议，并给出参考来源。' },
-    ];
-  }
-  if (state.mode === 'code') {
-    return [
-      { tag: 'Python', title: '统计单词出现次数', sub: '字典统计并按次数排序', mode: 'code',
-        prompt: '用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。' },
-      { tag: 'JavaScript', title: '防抖函数', sub: '实现并说明使用场景', mode: 'code',
-        prompt: '用 JavaScript 写一个防抖函数，并说明使用场景。' },
-      { tag: 'SQL', title: '部门工资前三', sub: '窗口函数写法', mode: 'code',
-        prompt: '用 SQL 查询每个部门工资最高的前三名员工。' },
-      { tag: 'Excel', title: '多条件求和公式', sub: 'SUMIFS 用法与示例', mode: 'code',
-        prompt: '用 Excel 公式统计满足多个条件的销售额，并给出公式说明。' },
-    ];
-  }
   return [
-    { tag: '算法', title: '为什么 BFS 能保证最短路径？', sub: '从逐层扩展讲清原因', mode: 'encyclopedia',
-      prompt: '为什么 BFS 能保证最终结果是最短路径？' },
-    { tag: '天文', title: '介绍一下太阳系', sub: '结构、行星与演化', mode: 'encyclopedia',
-      prompt: '介绍一下太阳系，包括主要成员、结构特点和形成过程。' },
-    { tag: '计算机', title: '什么是量子计算？', sub: '概念、原理与用途', mode: 'encyclopedia',
-      prompt: '什么是量子计算？它和经典计算有什么区别？' },
-    { tag: '物理', title: '为什么天空是蓝色的？', sub: '光的散射与日常现象', mode: 'encyclopedia',
-      prompt: '为什么天空是蓝色的？为什么日落时又会偏红？' },
+    { tag: '办公', title: '季度工作总结', sub: '自动生成可下载 Word 文档',
+      prompt: '请帮我做一份市场部2026年第四季度工作总结 Word 文档，包含工作概述、主要成果、存在问题和下季度计划。' },
+    { tag: '联网', title: 'Layui 最新 CDN 引入', sub: '自动搜索并整理参考来源',
+      prompt: 'Layui 最新版 CDN 怎么引入？请给出官方地址和示例。' },
+    { tag: '网页', title: '贪吃蛇小游戏', sub: '生成可直接运行的 HTML 文件',
+      prompt: '写一个简单的贪吃蛇游戏（html）' },
+    { tag: '编程', title: 'Python 单词统计', sub: '自动给出思路与完整代码',
+      prompt: '用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。' },
   ];
 }
-
 function renderSuggestions() {
   const items = suggestItems();
   els.suggestions.innerHTML = items.map((s, i) =>
@@ -204,7 +167,6 @@ function renderSuggestions() {
     btn.addEventListener('click', () => {
       const s = items[Number(btn.dataset.i)];
       if (state.busy) { toast('正在生成中，请稍候'); return; }
-      if (s.mode) setMode(s.mode);
       els.input.value = s.prompt;
       autoSize();
       sendMessage();
@@ -220,47 +182,24 @@ function replayAnimation(el) {
 }
 
 function updateHeader() {
-  if (state.mode === 'search') {
-    els.modeTitle.textContent = '联网搜索';
-    els.modeSub.textContent = '实时检索公开网页 · 整理答案 · 附来源链接';
-    els.input.placeholder = '输入要搜索的问题，例如：Layui 最新 CDN 怎么引入？';
-    els.welcomeText.textContent = '我会联网检索公开网页，结合来源整理答案，并在下方列出参考链接。';
-    return;
-  }
   if (state.mode === 'work') {
-    els.modeTitle.textContent = '工作目录';
-    els.modeSub.textContent = '列目录 · 读取 · 新建 · 覆盖保存（自动备份）· 不提供删除';
-    els.welcomeText.textContent = '工作目录模式可以直接查看和编辑选定目录中的文本文件。';
+    els.modeTitle.textContent = '本地文件';
+    els.modeSub.textContent = '查看、编辑和保存本地工作目录中的文本文件';
     return;
   }
-  if (state.mode === 'code') {
-    els.modeTitle.textContent = '编码助手';
-    els.modeSub.textContent = '思路说明 · 完整代码 · 使用示例';
-    els.input.placeholder = '输入编程问题，例如：用 Python 写一个 LRU 缓存...';
-    els.welcomeText.textContent = '我会给出思路、完整代码和使用示例，代码放在 Markdown 代码块中。';
-    return;
-  }
-  if (state.mode === 'office') {
-    els.modeTitle.textContent = '办公文档助手';
-    els.modeSub.textContent = '描述需求，自动判断并生成 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件';
-    els.input.placeholder = '描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结...';
-    els.welcomeText.textContent = '直接说出需求，我会自动判断并生成可下载的 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件，也可以回答办公与知识问题。';
-  } else {
-    els.modeTitle.textContent = '百科问答助手';
-    els.modeSub.textContent = '概念解释 · 原理分析 · 学习与办公建议';
-    els.input.placeholder = '输入你想了解的问题，比如：为什么 BFS 能保证最短路径？';
-    els.welcomeText.textContent = '我是 Oxygen 小百科，擅长把概念、原理和方法讲清楚。默认给出完整解释，也可以问我办公软件怎么用。';
-  }
+  els.modeTitle.textContent = 'Oxygen 智能助手';
+  els.modeSub.textContent = '办公、联网搜索、编程与知识问答，一句话完成';
+  els.input.placeholder = '描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结...';
+  els.welcomeText.textContent = '写文档、做表格、生成网页或游戏、联网查资料、写代码，直接说需求就好。';
 }
 
 function setMode(mode) {
-  state.mode = ['office', 'encyclopedia', 'search', 'code', 'work'].includes(mode) ? mode : 'office';
-  els.modeSwitch.querySelectorAll('button').forEach((b) => {
-    const active = b.dataset.mode === state.mode;
-    b.classList.toggle('active', active);
-    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-  });
+  state.mode = mode === 'work' ? 'work' : 'auto';
   const isWork = state.mode === 'work';
+  if (els.workToggle) {
+    els.workToggle.classList.toggle('active', isWork);
+    els.workToggle.setAttribute('aria-pressed', isWork ? 'true' : 'false');
+  }
   els.workPanel.classList.toggle('hidden', !isWork);
   els.chat.classList.toggle('hidden', isWork);
   els.composerWrap.classList.toggle('hidden', isWork);
@@ -519,7 +458,8 @@ async function sendMessage() {
   const text = els.input.value.trim();
   if (!text) return;
   if (!state.ready) { toast('模型尚未就绪：' + (state.error || '请稍候')); return; }
-  const mode = state.mode;
+  // Unified C-end assistant: let the backend route to office/search/code/knowledge.
+  const mode = 'auto';
 
   // append user message to DOM
   els.welcome.style.display = 'none';
@@ -528,7 +468,7 @@ async function sendMessage() {
   autoSize();
   const stream = createAssistantStream();
 
-  setBusyUI(true, mode === 'office' ? '正在生成办公文档...' : '正在思考...');
+  setBusyUI(true, '正在理解需求...');
   let acc = '';
   let gotDelta = false;
   let finalEvent = null;
@@ -538,8 +478,10 @@ async function sendMessage() {
   const handleEvent = (event, data) => {
     if (event === 'meta') {
       if (!gotDelta) {
-        if (mode === 'office') setBubbleStatus(stream.bubble, '正在理解需求并准备文件...');
-        else if (mode === 'search') setBubbleStatus(stream.bubble, '正在联网搜索...');
+        const actual = data && data.mode;
+        if (actual === 'office') setBubbleStatus(stream.bubble, '正在理解需求并准备文件...');
+        else if (actual === 'search') setBubbleStatus(stream.bubble, '正在联网搜索...');
+        else if (actual === 'code') setBubbleStatus(stream.bubble, '正在编写并校验代码...');
       }
     } else if (event === 'replace') {
       const full = (data && data.text) || '';
@@ -639,6 +581,7 @@ async function resetConversation() {
     state.history = [];
     applyState(j.state);
     els.messages.innerHTML = '';
+    setMode('auto');
     els.welcome.style.display = '';
     replayAnimation(els.welcome);
     renderSuggestions();
@@ -658,10 +601,9 @@ function autoSize() {
 }
 
 function bindEvents() {
-  els.modeSwitch.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-mode]');
-    if (!btn || state.busy) return;
-    setMode(btn.dataset.mode);
+  els.workToggle.addEventListener('click', () => {
+    if (state.busy) { toast('正在生成中，请稍候'); return; }
+    setMode(state.mode === 'work' ? 'auto' : 'work');
   });
   els.workList.addEventListener('click', (e) => {
     const row = e.target.closest('.file-row');
@@ -857,7 +799,7 @@ async function changeWorkRoot() {
 
 async function boot() {
   bindEvents();
-  setMode('office');
+  setMode('auto');
   renderSuggestions();
   const st = await refreshState();
   try {

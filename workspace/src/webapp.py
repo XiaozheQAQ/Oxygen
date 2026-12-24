@@ -323,6 +323,35 @@ def is_file_request(message, office_type):
     return False
 
 
+def route_chat_mode(message):
+    """Unified C-end router: one chat box, automatic capability selection."""
+    msg = str(message or "").strip()
+    if not msg:
+        return "encyclopedia"
+    low = msg.lower()
+    if re.match(r"^(?:请|帮我|麻烦|给我)?\s*(?:搜索|搜一下|查一下|查查|联网|上网查)", msg):
+        return "search"
+    if wants_previous_file(msg):
+        return "office"
+    has_file_word = re.search(r"html|网页|页面|文件|文档|表格|ppt|excel|word|zip|压缩包|资料包", low, flags=re.I)
+    if (re.search(r"\b(?:python|javascript|typescript|java|c\+\+|golang|rust|sql|react|vue|node)", low)
+            and re.search(r"写|实现|生成|代码|脚本|函数|程序|游戏|算法|组件", msg)
+            and not has_file_word):
+        return "code"
+    if is_file_request(msg, "auto"):
+        return "office"
+    code_patterns = (
+        r"(?:写|实现|生成|修复|调试|优化|给|来).{0,16}(?:代码|函数|脚本|程序|类|组件|算法|接口)",
+        r"(?:python|javascript|typescript|java|c\+\+|golang|rust|sql|react|vue|node|css|html|js)\b.{0,24}(?:代码|函数|脚本|实现|怎么写|报错|错误|bug|调试)",
+        r"bug|traceback|exception|报错|调试|算法题|正则",
+    )
+    if any(re.search(p, low, flags=re.I) for p in code_patterns):
+        return "code"
+    if re.search(r"搜索|搜一下|查一下|查查|联网|上网查|最新|实时|今天|今日|现在|新闻|天气|股价|价格|官网|发布|版本|怎么引入|cdn", low, flags=re.I):
+        return "search"
+    return "encyclopedia"
+
+
 def wants_previous_file(message):
     """Detect short follow-ups such as '游戏呢)' that refer to the last artifact."""
     msg = re.sub(r"\s+", "", str(message or "")).lower()
@@ -667,13 +696,16 @@ class AppState:
 
     def handle_chat(self, body, emit):
         message = (body.get("message") or "").strip()
-        mode = body.get("mode") if body.get("mode") in ("office", "encyclopedia", "code", "search") else "office"
+        requested_mode = body.get("mode")
+        mode = requested_mode if requested_mode in ("auto", "office", "encyclopedia", "code", "search") else "auto"
         office_type = body.get("office_type") if body.get("office_type") in (
             "auto", "docx", "pptx", "xlsx", "md", "html", "zip") else "auto"
         if not message:
             raise ValueError("消息不能为空")
         if len(message) > 4000:
             raise ValueError("消息过长, 请控制在 4000 字以内")
+        if mode == "auto":
+            mode = route_chat_mode(message)
         with self.lock:
             if not self.ready:
                 raise RuntimeError("模型服务尚未就绪: " + (self.last_error or "启动失败"))

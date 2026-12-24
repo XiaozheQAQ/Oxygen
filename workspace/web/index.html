@@ -11,7 +11,7 @@
   <aside class="sidebar">
     <div class="brand">
       <div class="logo">O</div>
-      <div class="brand-text"><h1>Oxygen</h1><p>本地办公智能体</p></div>
+      <div class="brand-text"><h1>Oxygen</h1><p>你的本地 AI 助手</p></div>
     </div>
 
     <button id="newChat" class="md-fab ripple" type="button" title="新建对话">
@@ -19,23 +19,10 @@
       <span>新建对话</span>
     </button>
 
-    <nav class="nav-list" id="modeSwitch" aria-label="工作模式">
-      <button type="button" class="nav-item ripple active" data-mode="office" aria-current="page">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 11h5M10 15h5"/></svg></span><span>办公文档</span>
-      </button>
-      <button type="button" class="nav-item ripple" data-mode="encyclopedia">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13"/></svg></span><span>百科问答</span>
-      </button>
-      <button type="button" class="nav-item ripple" data-mode="search">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M4 11h14M11 4.5c2 2 2 11 0 13M11 4.5c-2 2-2 11 0 13"/></svg></span><span>联网搜索</span>
-      </button>
-      <button type="button" class="nav-item ripple" data-mode="code">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><span>编码助手</span>
-      </button>
-      <button type="button" class="nav-item ripple" data-mode="work">
-        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>工作目录</span>
-      </button>
-    </nav>
+    <div class="side-intro">
+      <div class="side-intro-title">一个输入框，什么都能做</div>
+      <p>写文档、做表格、生成网页或游戏、联网查资料、写代码与知识问答，直接说需求就好。</p>
+    </div>
 
     <div class="side-section grow">
       <div class="side-label">模型</div>
@@ -54,10 +41,13 @@
   <main class="main">
     <header class="app-bar">
       <div class="app-bar-title">
-        <h2 id="modeTitle">办公文档助手</h2>
-        <p id="modeSub">描述需求，自动生成 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件</p>
+        <h2 id="modeTitle">Oxygen 智能助手</h2>
+        <p id="modeSub">办公、联网搜索、编程与知识问答，一句话完成</p>
       </div>
       <div class="app-bar-actions">
+        <button id="workToggle" class="app-bar-icon ripple" type="button" title="本地文件" aria-label="本地文件" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <span class="md-assist-chip"><span class="chip-dot" aria-hidden="true"></span><span id="modelBadge">--</span></span>
         <span class="md-assist-chip tonal" id="ctxBadge">上下文 --</span>
       </div>
@@ -66,8 +56,8 @@
     <section id="chat" class="chat">
       <div id="welcome" class="welcome">
         <div class="welcome-logo">O</div>
-        <h2>今天想完成什么工作？</h2>
-        <p id="welcomeText">直接说出需求，我会生成可下载的办公文件，也可以回答知识问题或编写代码。</p>
+        <h2>今天想让我帮你做什么？</h2>
+        <p id="welcomeText">写文档、做表格、生成网页或游戏、联网查资料、写代码，直接说需求就好。</p>
         <div id="suggestions" class="suggestions"></div>
       </div>
       <div id="messages" class="messages" aria-live="polite"></div>
@@ -128,7 +118,7 @@
           <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a1 1 0 00-1.4.92v5.3c0 .5.36.92.86.99L13 12 2.86 13.19a1 1 0 00-.86.99v5.3a1 1 0 001.4.92z" fill="currentColor"/></svg>
         </button>
       </form>
-      <div class="composer-hint"><span>Enter 发送 · Shift+Enter 换行 · 文件保存在本地 outputs 目录</span><span id="busyHint"></span></div>
+      <div class="composer-hint"><span>Enter 发送 · Shift+Enter 换行 · 生成的文件会自动保存到本地</span><span id="busyHint"></span></div>
     </footer>
   </main>
 </div>

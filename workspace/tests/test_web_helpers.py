@@ -21,6 +21,21 @@ class FollowupTests(unittest.TestCase):
         for text in ("写一个贪吃蛇游戏", "游戏行业分析报告怎么写", "帮我做一个新的游戏"):
             self.assertFalse(W.wants_previous_file(text), text)
 
+    def test_unified_auto_router(self):
+        cases = {
+            "写一个简单的贪吃蛇游戏（html）": "office",
+            "基于Layui写一个登录页面": "office",
+            "帮我做一份季度总结 Word 文档": "office",
+            "用 Python 写一个函数，统计单词": "code",
+            "Layui 最新版 CDN 怎么引入？": "search",
+            "搜索一下最新的前端框架": "search",
+            "为什么 BFS 能保证最短路径": "encyclopedia",
+            "Python 和 JavaScript 有什么区别": "encyclopedia",
+            "游戏呢)": "office",
+        }
+        for text, expected in cases.items():
+            self.assertEqual(W.route_chat_mode(text), expected, text)
+
     def test_natural_language_type_hints(self):
         self.assertEqual(W.office_type_hint("写一个简单的贪吃蛇游戏"), "html")
         self.assertEqual(W.office_type_hint("帮我做一个计算器"), "html")

@@ -87,7 +87,7 @@ def main():
 
     post("/api/reset", {})
 
-    events, secs = sse(dict(message="用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。", mode="code"))
+    events, secs = sse(dict(message="用 Python 写一个函数，统计字符串中每个单词出现的次数并按次数排序。", mode="auto"))
     msg = final(events).get("message") or {}
     assert msg.get("kind") == "code" and "```" in msg.get("content", ""), msg
     print("code OK", round(secs, 1), "s", len(msg.get("content", "")), "chars")
@@ -98,8 +98,8 @@ def main():
         ("zip", "请生成一个项目资料包 zip，包含 README.md、接口说明.md 和 index.html。"),
     ]
     for typ, prompt in checks:
-        # No explicit office_type: the model must infer the artifact type from natural language.
-        events, secs = sse(dict(message=prompt, mode="office"))
+        # Unified C-end entry: route and artifact type both come from natural language.
+        events, secs = sse(dict(message=prompt, mode="auto"))
         msg = final(events).get("message") or {}
         files = msg.get("files") or []
         assert msg.get("kind") == "office" and len(files) == 1, msg
@@ -114,7 +114,7 @@ def main():
             assert len(page) > 500, len(page)
             html_url = item["url"]
             # The immediate short follow-up must reuse the file just generated.
-            f_events, f_secs = sse(dict(message="游戏呢)", mode="office"))
+            f_events, f_secs = sse(dict(message="游戏呢)", mode="auto"))
             f_done = final(f_events)
             f_msg = f_done.get("message") or {}
             f_files = f_msg.get("files") or []
@@ -128,6 +128,13 @@ def main():
                 for name in names:
                     assert zf.read(name), name
         print("office", typ, "OK", round(secs, 1), "s", item["name"], item["size"], "bytes")
+
+    events, secs = sse(dict(message="Layui 最新版 CDN 怎么引入？", mode="auto"))
+    done = final(events)
+    msg = done.get("message") or {}
+    assert msg.get("kind") == "search" and msg.get("sources"), msg
+    assert "cdn.jsdelivr.net/npm/layui" in (msg.get("content") or ""), msg
+    print("auto search OK", round(secs, 1), "s", len(msg.get("sources")), "sources")
 
     state = json.loads(get("/api/state")[1])
     root = Path(state["work_root"])
