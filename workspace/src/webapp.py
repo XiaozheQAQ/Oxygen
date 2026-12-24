@@ -282,6 +282,8 @@ def office_type_hint(text):
         return "xlsx"
     if re.search(r"word|docx|文档|报告|通知|方案|纪要|合同|总结|周报|日志|简历|文案", t):
         return "docx"
+    if re.search(r"游戏|贪吃蛇|计算器|时钟|画板|待办|番茄钟|小工具|互动|canvas", t):
+        return "html"
     return "auto"
 
 
@@ -294,9 +296,104 @@ def is_file_request(message, office_type):
     hint = office_type_hint(msg)
     if hint == "auto":
         return False
-    if re.search(r"帮我|请|麻烦|给我|做|制作|生成|创建|写|设计|整理|输出|导出|准备|列一", msg):
+    if re.search(r"帮我|请|麻烦|给我|做|制作|生成|创建|写|设计|实现|开发|整理|输出|导出|准备|列一|来一个|来个|弄一个", msg):
         return True
     return False
+
+
+def wants_previous_file(message):
+    """Detect short follow-ups such as '游戏呢)' that refer to the last artifact."""
+    msg = re.sub(r"\s+", "", str(message or "")).lower()
+    if not msg or len(msg) > 32:
+        return False
+    tail = r"[?？!！。.()（）~～]*"
+    if re.fullmatch(rf"(?:下载|打开|给我|发我|发一下|给我看看|怎么下载|怎么打开|在哪里?下载|在哪里?打开|在哪里?看){tail}", msg):
+        return True
+    obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip)"
+    ask = r"(?:呢|在哪里?|在哪|给我|发我|发一下|打开|下载|看看|看一下|怎么下载|怎么打开|再发|来一份|给我看看)"
+    if re.fullmatch(rf"(?:那|这个|那个|刚才的?|之前的?|上面的?)?{obj}{ask}{tail}", msg):
+        return True
+    return bool(re.search(r"(?:刚才|之前|上面|刚刚)", msg) and re.search(obj, msg) and
+                re.search(r"在哪|下载|打开|给我|发我|看看|呢", msg))
+
+
+def last_artifact_files(history):
+    """Return the newest still-existing generated files from conversation history."""
+    root = OUTPUT_DIR.resolve()
+    for msg in reversed(history or []):
+        if msg.get("role") != "assistant" or not msg.get("files"):
+            continue
+        files = []
+        for f in msg.get("files") or []:
+            if not isinstance(f, dict):
+                continue
+            raw_name = str(f.get("name") or "")
+            name = Path(raw_name).name
+            if not name or raw_name != name or "/" in raw_name or "\\" in raw_name or ".." in raw_name:
+                continue
+            path = (root / name).resolve()
+            if path.parent != root or not path.is_file():
+                continue
+            item = dict(f)
+            item["name"] = name
+            item["size"] = path.stat().st_size
+            item["url"] = "/outputs/" + urllib.parse.quote(name)
+            files.append(item)
+        if files:
+            return files
+    return []
+
+
+def extract_html_code_block(text):
+    """Extract a complete HTML document from a fenced block or raw prose."""
+    if not isinstance(text, str):
+        return ""
+    for block in re.findall(r"```(?:html5?|HTML5?)?[ \t]*\r?\n?(.*?)```", text, flags=re.S):
+        body = block.strip()
+        if re.search(r"<!doctype\s+html|<html\b", body, flags=re.I) and "</html>" in body.lower():
+            return body
+    m = re.search(r"(?is)(<!doctype\s+html.*?</html>|<html\b.*?</html>)", text)
+    return m.group(1).strip() if m else ""
+
+
+def html_title_from_message(message):
+    t = str(message or "").strip()
+    t = re.sub(r"^(?:请|帮我|麻烦|给我)?\s*(?:写|做|制作|生成|创建|设计|实现|开发|来|弄)\s*(?:一个|一份|个|份)?\s*(?:简单的?|基础的?|好看的?|小的?)?\s*", "", t, flags=re.I)
+    t = re.sub(r"[（(]\s*(?:html5?|网页)\s*[）)]\s*$", "", t, flags=re.I)
+    t = re.sub(r"\s*(?:html5?|网页)\s*$", "", t, flags=re.I)
+    t = re.sub(r"[。.!！?？]+$", "", t).strip()
+    return t[:30] or "HTML 页面"
+
+
+def spec_from_html_code(message, text, explicit=None):
+    """Turn a complete HTML code block from an office reply into a file spec."""
+    if not (explicit == "html" or (explicit is None and office_type_hint(message) == "html")):
+        return None
+    html_code = extract_html_code_block(text)
+    if not html_code:
+        return None
+    title = html_title_from_message(message)
+    try:
+        return OT.normalize_spec(dict(type="html", filename=title, title=title, html=html_code))
+    except Exception:
+        return None
+
+
+def requested_filenames(message):
+    names = re.findall(r"[A-Za-z0-9_\-\u4e00-\u9fff]+\.(?:md|html?|csv|txt|json|js|css|py)", str(message or ""), flags=re.I)
+    out, seen = [], set()
+    for name in names:
+        if name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out
+
+
+def missing_requested_files(message, spec):
+    if not isinstance(spec, dict) or spec.get("type") != "zip":
+        return []
+    have = {str(f.get("name") or "").lower() for f in spec.get("files", []) if isinstance(f, dict)}
+    return [name for name in requested_filenames(message) if name.lower() not in have]
 
 
 class AppState:
@@ -601,6 +698,22 @@ class AppState:
 
     def _chat_office(self, message, office_type, emit):
         explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
+        if wants_previous_file(message):
+            files = last_artifact_files(self.history)
+            if files:
+                typ = files[0].get("type") or "file"
+                label = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
+                         "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}.get(typ, "文件")
+                title = files[0].get("title") or files[0].get("name") or "文件"
+                summary = f"刚才生成的{label}《{title}》在这里，点击下方卡片即可下载。"
+                emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0, office_type=typ))
+                emit("status", dict(text="已找到刚才生成的文件", progress=False))
+                emit("delta", dict(text=summary))
+                self._append_turn(message, summary, files=files, kind="office")
+                emit("done", dict(message=dict(role="assistant", content=summary, files=files, kind="office"),
+                                  stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
+                                             file_type=typ, chars=len(summary), reused=True)))
+                return
         user_prompt = message
         if explicit:
             labels = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
@@ -631,6 +744,11 @@ class AppState:
 
             return stream_model(self.server.base_url, p, max_new, temp, 0.9, 40, on_chunk)
 
+        wants_file = bool(explicit) or is_file_request(message, office_type)
+
+        def code_html_spec(text):
+            return spec_from_html_code(message, text, explicit)
+
         try:
             raw = gen(prompt, context_cap(n, self.args.office_max_new), self.args.office_temperature)
         except Exception as exc:
@@ -646,13 +764,18 @@ class AppState:
         looks_json = raw.lstrip().startswith("{") or raw.lstrip().startswith("```")
         spec = None
         parse_err = None
+        recovered_from_code = False
         try:
             spec = OT.parse_spec(raw, allowed_type=explicit)
         except Exception as exc:
             parse_err = str(exc)
+        if spec is None:
+            spec = code_html_spec(raw)
+            if spec is not None:
+                recovered_from_code = True
 
-        wants_file = bool(explicit) or is_file_request(message, office_type)
-        if spec is None and (explicit or looks_json or wants_file):
+        missing_files = missing_requested_files(message, spec) if spec is not None else []
+        if (spec is None and (explicit or looks_json or wants_file)) or missing_files:
             # one stricter retry without history; small models follow JSON rules more reliably fresh
             emit("status", dict(text="正在校正办公文档格式并重试...", progress=True))
             retry_type = explicit or office_type_hint(message)
@@ -662,17 +785,27 @@ class AppState:
                 retry_user = message + f"\n\n请生成一份{labels[retry_type]}, 只输出 type 为 {retry_type} 的合法 JSON 对象, 不要代码块或解释."
                 if retry_type == "html":
                     retry_user += " 页面保持简洁, 控制在约 120 行 HTML/CSS 内."
+                if retry_type == "zip":
+                    if missing_files:
+                        retry_user += " files 必须包含这些文件名: " + "、".join(missing_files) + "，每个文件正文简洁完整。"
+                    retry_user += " 确保 files 数组完整闭合。"
             else:
                 retry_user = message + "\n\n请只输出一个合法的 docx/pptx/xlsx/md/html/zip JSON 对象, 不要代码块或解释."
             try:
                 retry_prompt, n2 = build_prompt(self.tok, OT.OFFICE_SYS_PROMPT, [], retry_user, 1800)
                 raw_retry = gen(retry_prompt, context_cap(n2, self.args.office_max_new), 0.05)
-                spec = OT.parse_spec(raw_retry, allowed_type=explicit or (retry_type if retry_type in labels else None))
-                if spec is not None:
-                    raw = raw_retry
-                elif raw.strip() and not looks_json and not explicit:
-                    # original prose answer was an advice reply; keep it for plain-chat fallback below
-                    pass
+                retry_spec = OT.parse_spec(raw_retry, allowed_type=explicit or (retry_type if retry_type in labels else None))
+                retry_recovered = False
+                if retry_spec is None:
+                    retry_spec = code_html_spec(raw_retry)
+                    retry_recovered = retry_spec is not None
+                if retry_spec is not None:
+                    retry_missing = missing_requested_files(message, retry_spec)
+                    if spec is None or len(retry_missing) < len(missing_files):
+                        spec = retry_spec
+                        raw = raw_retry
+                        recovered_from_code = retry_recovered
+                        missing_files = retry_missing
             except Exception as exc:
                 parse_err = str(exc)
 
@@ -691,7 +824,8 @@ class AppState:
             self._append_turn(message, summary, files=files, kind="office")
             emit("done", dict(message=dict(role="assistant", content=summary, files=files, kind="office"),
                               stats=dict(model=self.entry["name"], mode="office", prompt_tokens=n,
-                                         file_type=meta["type"], chars=len(raw))))
+                                         file_type=meta["type"], chars=len(raw),
+                                         recovered_from_code=recovered_from_code)))
             return
 
         # not valid JSON: if it looks like plain advice / chat, return it as text

@@ -15,28 +15,24 @@
     </div>
 
     <button id="newChat" class="md-fab ripple" type="button" title="新建对话">
-      <span class="fab-icon">＋</span><span>新建对话</span>
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>新建对话</span>
     </button>
 
     <nav class="nav-list" id="modeSwitch" aria-label="工作模式">
-      <button type="button" class="nav-item ripple active" data-mode="office"><span class="nav-icon">▤</span><span>办公文档</span></button>
-      <button type="button" class="nav-item ripple" data-mode="encyclopedia"><span class="nav-icon">◉</span><span>百科问答</span></button>
-      <button type="button" class="nav-item ripple" data-mode="code"><span class="nav-icon">&lt;/&gt;</span><span>编码助手</span></button>
-      <button type="button" class="nav-item ripple" data-mode="work"><span class="nav-icon">⌂</span><span>工作目录</span></button>
+      <button type="button" class="nav-item ripple active" data-mode="office" aria-current="page">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 11h5M10 15h5"/></svg></span><span>办公文档</span>
+      </button>
+      <button type="button" class="nav-item ripple" data-mode="encyclopedia">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1zM12 6v13"/></svg></span><span>百科问答</span>
+      </button>
+      <button type="button" class="nav-item ripple" data-mode="code">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></span><span>编码助手</span>
+      </button>
+      <button type="button" class="nav-item ripple" data-mode="work">
+        <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span>工作目录</span>
+      </button>
     </nav>
-
-    <div class="side-section" id="officeOptions">
-      <div class="side-label">输出类型</div>
-      <div class="chip-group" id="typeGrid">
-        <button type="button" class="md-chip ripple active" data-type="auto">自动</button>
-        <button type="button" class="md-chip ripple" data-type="docx">Word</button>
-        <button type="button" class="md-chip ripple" data-type="pptx">PPT</button>
-        <button type="button" class="md-chip ripple" data-type="xlsx">Excel</button>
-        <button type="button" class="md-chip ripple" data-type="md">Markdown</button>
-        <button type="button" class="md-chip ripple" data-type="html">HTML</button>
-        <button type="button" class="md-chip ripple" data-type="zip">ZIP</button>
-      </div>
-    </div>
 
     <div class="side-section grow">
       <div class="side-label">模型</div>
@@ -45,7 +41,10 @@
 
     <div class="side-footer">
       <div class="status-line"><span id="statusDot" class="dot"></span><span id="statusText">正在连接模型...</span></div>
-      <button id="clearMem" class="text-button ripple" type="button">清空对话与记忆</button>
+      <button id="clearMem" class="text-button ripple" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>清空对话与记忆</span>
+      </button>
     </div>
   </aside>
 
@@ -56,7 +55,7 @@
         <p id="modeSub">描述需求，自动生成 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件</p>
       </div>
       <div class="app-bar-actions">
-        <span class="md-assist-chip" id="modelBadge">--</span>
+        <span class="md-assist-chip"><span class="chip-dot" aria-hidden="true"></span><span id="modelBadge">--</span></span>
         <span class="md-assist-chip tonal" id="ctxBadge">上下文 --</span>
       </div>
     </header>
@@ -68,7 +67,7 @@
         <p id="welcomeText">直接说出需求，我会生成可下载的办公文件，也可以回答知识问题或编写代码。</p>
         <div id="suggestions" class="suggestions"></div>
       </div>
-      <div id="messages" class="messages"></div>
+      <div id="messages" class="messages" aria-live="polite"></div>
     </section>
 
     <section id="workPanel" class="work-panel hidden">
@@ -77,11 +76,20 @@
           <span class="work-label">工作目录</span>
           <input id="workRoot" class="md-field" readonly value="">
           <button id="workChangeRoot" class="md-button outlined ripple" type="button">更改</button>
-          <button id="workRefresh" class="md-button text ripple" type="button">刷新</button>
+          <button id="workRefresh" class="md-button text ripple" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 6.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>刷新</span>
+          </button>
         </div>
         <div class="work-actions">
-          <button id="workNewFile" class="md-button filled ripple" type="button">新建文件</button>
-          <button id="workNewDir" class="md-button outlined ripple" type="button">新建目录</button>
+          <button id="workNewFile" class="md-button filled ripple" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <span>新建文件</span>
+          </button>
+          <button id="workNewDir" class="md-button outlined ripple" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 11v5M9.5 13.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>新建目录</span>
+          </button>
         </div>
       </div>
       <div class="work-hint" id="workHint">默认工作目录是项目内的 workspace/work. 只提供列目录, 读取, 新建和覆盖保存; 不提供删除, 重命名或递归操作.</div>
@@ -94,8 +102,14 @@
           <div class="editor-head">
             <span id="editorName" class="editor-name">未打开文件</span>
             <span class="editor-actions">
-              <a id="editorDownload" class="md-button text ripple hidden" href="#" download>下载</a>
-              <button id="editorSave" class="md-button filled ripple" type="button" disabled>保存</button>
+              <a id="editorDownload" class="md-button text ripple hidden" href="#" download>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>下载</span>
+              </a>
+              <button id="editorSave" class="md-button filled ripple" type="button" disabled>
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 4h12l2 2v14H5zM8 4v6h8V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>保存</span>
+              </button>
             </span>
           </div>
           <textarea id="editor" class="md-field editor-area" spellcheck="false" placeholder="选择左侧文件查看内容, 或新建文件后在这里编辑."></textarea>
@@ -115,7 +129,7 @@
     </footer>
   </main>
 </div>
-<div id="toast" class="snackbar"></div>
+<div id="toast" class="snackbar" role="status" aria-live="polite"></div>
 <script src="/static/app.js"></script>
 </body>
 </html>

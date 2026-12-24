@@ -1,7 +1,6 @@
 /* Oxygen web agent front-end (vanilla JS, no external dependencies) */
 const state = {
   mode: 'office',
-  officeType: 'auto',
   models: [],
   current: null,
   history: [],
@@ -25,8 +24,6 @@ const els = {
   newChat: $('#newChat'),
   clearMem: $('#clearMem'),
   modeSwitch: $('#modeSwitch'),
-  officeOptions: $('#officeOptions'),
-  typeGrid: $('#typeGrid'),
   modelList: $('#modelList'),
   statusDot: $('#statusDot'),
   statusText: $('#statusText'),
@@ -186,7 +183,7 @@ function suggestItems() {
 function renderSuggestions() {
   const items = suggestItems();
   els.suggestions.innerHTML = items.map((s, i) =>
-    `<button class="suggestion" type="button" data-i="${i}">
+    `<button class="suggestion ripple" type="button" data-i="${i}" style="--i:${i}" aria-label="${esc(s.title)}：${esc(s.sub)}">
       <span class="s-tag">${esc(s.tag)}</span>
       <span class="s-title">${esc(s.title)}</span>
       <span class="s-sub">${esc(s.sub)}</span>
@@ -196,7 +193,6 @@ function renderSuggestions() {
       const s = items[Number(btn.dataset.i)];
       if (state.busy) { toast('正在生成中，请稍候'); return; }
       if (s.mode) setMode(s.mode);
-      if (s.type) setType(s.type);
       els.input.value = s.prompt;
       autoSize();
       sendMessage();
@@ -204,12 +200,17 @@ function renderSuggestions() {
   });
 }
 
+function replayAnimation(el) {
+  if (!el) return;
+  el.style.animation = 'none';
+  void el.offsetWidth;
+  el.style.animation = '';
+}
+
 function updateHeader() {
-  const t = state.officeType;
   if (state.mode === 'work') {
     els.modeTitle.textContent = '工作目录';
     els.modeSub.textContent = '列目录 · 读取 · 新建 · 覆盖保存（自动备份）· 不提供删除';
-    els.officeOptions.style.display = 'none';
     els.welcomeText.textContent = '工作目录模式可以直接查看和编辑选定目录中的文本文件。';
     return;
   }
@@ -217,49 +218,42 @@ function updateHeader() {
     els.modeTitle.textContent = '编码助手';
     els.modeSub.textContent = '思路说明 · 完整代码 · 使用示例';
     els.input.placeholder = '输入编程问题，例如：用 Python 写一个 LRU 缓存...';
-    els.officeOptions.style.display = 'none';
     els.welcomeText.textContent = '我会给出思路、完整代码和使用示例，代码放在 Markdown 代码块中。';
     return;
   }
   if (state.mode === 'office') {
     els.modeTitle.textContent = '办公文档助手';
-    const map = {
-      auto: ['描述需求，自动判断并生成 Word、PPT 或 Excel 文件', '描述你想完成的办公任务，例如：帮我做一份季度工作总结...'],
-      docx: ['生成 Word 文档：报告、通知、方案、纪要、合同等', '描述 Word 文档主题、对象和包含的章节...'],
-      pptx: ['生成 PPT 演示文稿：汇报、课件、路演、发布会等', '描述 PPT 主题、受众和希望包含的重点内容...'],
-      xlsx: ['生成 Excel 表格：台账、报表、预算、排期、统计表等', '描述表格用途、需要哪些列和示例数据...'],
-      md: ['生成 Markdown 文档：笔记、README、接口文档、清单等', '描述 Markdown 文档主题和章节...'],
-      html: ['生成 HTML 页面：单页介绍、报名页、报告页、教程页等', '描述页面用途、内容模块和风格...'],
-      zip: ['生成 ZIP 资料包：多个 Markdown、HTML 或文本文件', '描述压缩包用途和需要包含的文件...'],
-    };
-    els.modeSub.textContent = map[t][0];
-    els.input.placeholder = map[t][1];
-    els.officeOptions.style.display = '';
-    els.welcomeText.textContent = '直接说出需求，我会生成可下载的 Word、PPT 或 Excel 文档，也可以回答办公与知识问题。';
+    els.modeSub.textContent = '描述需求，自动判断并生成 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件';
+    els.input.placeholder = '描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结...';
+    els.welcomeText.textContent = '直接说出需求，我会自动判断并生成可下载的 Word、PPT、Excel、Markdown、HTML 或 ZIP 文件，也可以回答办公与知识问题。';
   } else {
     els.modeTitle.textContent = '百科问答助手';
     els.modeSub.textContent = '概念解释 · 原理分析 · 学习与办公建议';
     els.input.placeholder = '输入你想了解的问题，比如：为什么 BFS 能保证最短路径？';
-    els.officeOptions.style.display = 'none';
     els.welcomeText.textContent = '我是 Oxygen 小百科，擅长把概念、原理和方法讲清楚。默认给出完整解释，也可以问我办公软件怎么用。';
   }
 }
 
 function setMode(mode) {
   state.mode = ['office', 'encyclopedia', 'code', 'work'].includes(mode) ? mode : 'office';
-  els.modeSwitch.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.mode === state.mode));
+  els.modeSwitch.querySelectorAll('button').forEach((b) => {
+    const active = b.dataset.mode === state.mode;
+    b.classList.toggle('active', active);
+    if (active) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   const isWork = state.mode === 'work';
   els.workPanel.classList.toggle('hidden', !isWork);
   els.chat.classList.toggle('hidden', isWork);
   els.composerWrap.classList.toggle('hidden', isWork);
   updateHeader();
-  if (isWork) loadWork(); else renderSuggestions();
-}
-
-function setType(type) {
-  state.officeType = ['auto', 'docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(type) ? type : 'auto';
-  els.typeGrid.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.type === state.officeType));
-  updateHeader();
+  if (isWork) {
+    replayAnimation(els.workPanel);
+    loadWork();
+  } else {
+    replayAnimation(els.chat);
+    replayAnimation(els.welcome);
+    renderSuggestions();
+  }
 }
 
 function renderModels() {
@@ -268,10 +262,15 @@ function renderModels() {
     return;
   }
   els.modelList.innerHTML = state.models.map((m) => `
-    <button class="model-item ${m.active ? 'active' : ''}" type="button" data-key="${esc(m.key)}">
-      <div class="m-top"><span>${esc(m.name)}</span><span class="m-badge">${esc(m.badge || '模型')}</span></div>
-      <div class="m-desc">${esc(m.desc || '')}</div>
-      ${m.active ? '<span class="m-check">当前</span>' : ''}
+    <button class="model-item ripple ${m.active ? 'active' : ''}" type="button" data-key="${esc(m.key)}" aria-pressed="${m.active ? 'true' : 'false'}">
+      <span class="m-top">
+        <span class="m-name" title="${esc(m.name)}">${esc(m.name)}</span>
+        ${m.active ? '<span class="m-check" aria-label="当前模型">✓</span>' : ''}
+      </span>
+      <span class="m-meta">
+        <span class="m-badge">${esc(m.badge || '模型')}</span>
+        <span class="m-desc" title="${esc(m.desc || '')}">${esc(m.desc || '')}</span>
+      </span>
     </button>`).join('');
   els.modelList.querySelectorAll('.model-item').forEach((btn) => {
     btn.addEventListener('click', () => selectModel(btn.dataset.key));
@@ -353,7 +352,7 @@ function fileCardsHTML(files) {
     const typ = ['docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(f.type) ? f.type : 'docx';
     const label = { docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', md: 'MD', html: 'HTML', zip: 'ZIP' }[typ];
     const sub = (f.title ? f.title + ' · ' : '') + fmtSize(f.size);
-    return `<a class="file-card" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener">
+    return `<a class="file-card ripple" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener">
       <span class="file-icon ${typ}">${label}</span>
       <span class="file-info"><span class="file-name">${esc(f.name)}</span><span class="file-sub">${esc(sub)}</span></span>
       <span class="file-dl">下载</span>
@@ -483,7 +482,6 @@ async function sendMessage() {
   if (!text) return;
   if (!state.ready) { toast('模型尚未就绪：' + (state.error || '请稍候')); return; }
   const mode = state.mode;
-  const officeType = state.officeType;
 
   // append user message to DOM
   els.welcome.style.display = 'none';
@@ -502,7 +500,7 @@ async function sendMessage() {
   const handleEvent = (event, data) => {
     if (event === 'meta') {
       if (mode === 'office' && !gotDelta) {
-        setBubbleStatus(stream.bubble, officeType === 'auto' ? '正在生成办公内容...' : '正在生成 ' + officeType.toUpperCase() + ' 文件...');
+        setBubbleStatus(stream.bubble, '正在理解需求并准备文件...');
       }
     } else if (event === 'status') {
       if (!gotDelta && data && data.text) setBubbleStatus(stream.bubble, data.text);
@@ -517,7 +515,7 @@ async function sendMessage() {
     } else if (event === 'delta') {
       const piece = (data && data.text) || '';
       if (!piece) return;
-      if (!gotDelta) { gotDelta = true; acc = ''; stream.bubble.classList.remove('loading'); }
+      if (!gotDelta) { gotDelta = true; acc = ''; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
       acc += piece;
       stream.bubble.innerHTML = renderMarkdown(acc);
       scheduleScroll();
@@ -529,7 +527,7 @@ async function sendMessage() {
   };
 
   try {
-    await streamChat({ message: text, mode, office_type: officeType }, handleEvent);
+    await streamChat({ message: text, mode }, handleEvent);
   } catch (e) {
     errorMsg = errorMsg || e.message || '请求失败';
   }
@@ -540,6 +538,7 @@ async function sendMessage() {
   let isError = !!(doneMsg && doneMsg.kind === 'error') || (!doneMsg && errorMsg);
   if (!finalContent && errorMsg) finalContent = '生成失败：' + errorMsg;
   if (!finalContent) finalContent = '未收到有效回复，请重试。';
+  stream.bubble.classList.remove('streaming');
   stream.bubble.innerHTML = renderMarkdown(finalContent);
   if (doneMsg && doneMsg.files && doneMsg.files.length) {
     stream.bubble.insertAdjacentHTML('beforeend', fileCardsHTML(doneMsg.files));
@@ -553,10 +552,13 @@ async function sendMessage() {
   if (isError) stream.bubble.classList.add('error-text');
   if (finalEvent && finalEvent.stats && doneMsg && doneMsg.kind === 'office') {
     const meta = document.createElement('div');
+    const stats = finalEvent.stats;
+    const suffix = stats.file_type ? ' · ' + String(stats.file_type).toUpperCase() : '';
     meta.className = 'msg-meta';
-    meta.textContent = '办公文档已生成 · 模型 ' + (finalEvent.stats.model || '') +
-      (finalEvent.stats.file_type ? ' · ' + String(finalEvent.stats.file_type).toUpperCase() : '');
-    stream.wrap.appendChild(meta);
+    if (stats.reused) meta.textContent = '已重新提供上一份文件' + suffix;
+    else if (stats.recovered_from_code) meta.textContent = '已从模型代码块保存为 HTML 文件';
+    else meta.textContent = '办公文档已生成 · 模型 ' + (stats.model || '') + suffix;
+    stream.wrap.insertAdjacentElement('afterend', meta);
   }
   scrollBottom();
   setBusyUI(false);
@@ -577,6 +579,7 @@ async function resetConversation() {
     applyState(j.state);
     els.messages.innerHTML = '';
     els.welcome.style.display = '';
+    replayAnimation(els.welcome);
     renderSuggestions();
     updateHeader();
     els.input.value = '';
@@ -590,7 +593,7 @@ async function resetConversation() {
 
 function autoSize() {
   els.input.style.height = 'auto';
-  els.input.style.height = Math.min(150, els.input.scrollHeight) + 'px';
+  els.input.style.height = Math.min(160, els.input.scrollHeight) + 'px';
 }
 
 function bindEvents() {
@@ -598,11 +601,6 @@ function bindEvents() {
     const btn = e.target.closest('button[data-mode]');
     if (!btn || state.busy) return;
     setMode(btn.dataset.mode);
-  });
-  els.typeGrid.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-type]');
-    if (!btn || state.busy) return;
-    setType(btn.dataset.type);
   });
   els.workList.addEventListener('click', (e) => {
     const row = e.target.closest('.file-row');
@@ -620,17 +618,16 @@ function bindEvents() {
     setEditorStatus('未保存的修改.');
   });
   document.addEventListener('pointerdown', (e) => {
-    const target = e.target.closest('.ripple');
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const target = e.target.closest && e.target.closest('.ripple');
+    if (target) spawnRipple(target, e.clientX, e.clientY);
+  }, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
+    const target = e.target.closest && e.target.closest('.ripple');
     if (!target) return;
     const rect = target.getBoundingClientRect();
-    const wave = document.createElement('span');
-    const size = Math.max(rect.width, rect.height);
-    wave.className = 'ripple-wave';
-    wave.style.width = wave.style.height = size + 'px';
-    wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
-    wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
-    target.appendChild(wave);
-    setTimeout(() => wave.remove(), 600);
+    spawnRipple(target, rect.left + rect.width / 2, rect.top + rect.height / 2);
   });
   els.newChat.addEventListener('click', resetConversation);
   els.clearMem.addEventListener('click', resetConversation);
@@ -647,6 +644,22 @@ function bindEvents() {
   });
 }
 
+function spawnRipple(target, clientX, clientY) {
+  if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
+  const rect = target.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const size = Math.hypot(rect.width, rect.height);
+  const wave = document.createElement('span');
+  wave.className = 'ripple-wave';
+  wave.style.width = wave.style.height = size + 'px';
+  wave.style.left = (clientX - rect.left - size / 2) + 'px';
+  wave.style.top = (clientY - rect.top - size / 2) + 'px';
+  target.appendChild(wave);
+  const cleanup = () => wave.remove();
+  wave.addEventListener('animationend', cleanup, { once: true });
+  setTimeout(cleanup, 900);
+}
+
 function workPathJoin(dir, name) {
   const base = (!dir || dir === '.') ? '' : dir.replace(/\/$/, '') + '/';
   return base + name;
@@ -661,18 +674,19 @@ function renderWork() {
   const cur = state.workPath && state.workPath !== '.' ? state.workPath : '';
   els.workPath.textContent = '/' + cur;
   let html = '';
+  let rowIndex = 0;
   if (cur) {
-    html += '<div class="file-row is-dir" data-dir="' + esc(state.workParent || '') + '">' +
-      '<span class="row-icon">↩</span><span class="row-name">返回上级</span><span class="row-meta">目录</span></div>';
+    html += '<button type="button" class="file-row is-dir ripple" style="--i:' + rowIndex++ + '" data-dir="' + esc(state.workParent || '') + '">' +
+      '<span class="row-icon">↩</span><span class="row-name">返回上级</span><span class="row-meta">目录</span></button>';
   }
   for (const e of state.workEntries) {
     const icon = e.dir ? '▸' : ({ '.md': 'M', '.py': 'Py', '.js': 'JS', '.html': '<>' }[e.ext] || '•');
     const meta = e.dir ? '目录' : fmtSize(e.size);
-    html += '<div class="file-row ' + (e.dir ? 'is-dir' : 'is-file') + '" data-path="' + esc(e.path) + '" data-dir="' + (e.dir ? '1' : '0') + '">' +
+    html += '<button type="button" class="file-row ripple ' + (e.dir ? 'is-dir' : 'is-file') + '" style="--i:' + rowIndex++ + '" data-path="' + esc(e.path) + '" data-dir="' + (e.dir ? '1' : '0') + '">' +
       '<span class="row-icon">' + esc(icon) + '</span><span class="row-name">' + esc(e.name) + '</span>' +
-      '<span class="row-meta">' + esc(meta) + '</span></div>';
+      '<span class="row-meta">' + esc(meta) + '</span></button>';
   }
-  if (!state.workEntries.length && !cur) html = '<div class="loading-line">目录为空</div>';
+  if (!state.workEntries.length && !cur) html = '<div class="empty-state">目录为空<br><span>点击右上角“新建文件”开始编辑</span></div>';
   els.workList.innerHTML = html;
 }
 
@@ -783,7 +797,6 @@ async function changeWorkRoot() {
 async function boot() {
   bindEvents();
   setMode('office');
-  setType('auto');
   renderSuggestions();
   const st = await refreshState();
   try {
