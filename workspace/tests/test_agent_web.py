@@ -17,6 +17,8 @@ from pathlib import Path
 
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:8765"
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+import web_tools as WT
 
 
 def get(path, timeout=60):
@@ -109,9 +111,12 @@ def main():
         if typ == "md":
             assert "#" in data.decode("utf8")
         elif typ == "html":
-            page = data.decode("utf8").lower()
-            assert "<html" in page and "<script" in page, "generated HTML game must keep JavaScript"
+            page = data.decode("utf8")
+            assert "<html" in page.lower() and "<script" in page.lower(), "generated HTML game must keep JavaScript"
             assert len(page) > 500, len(page)
+            # The generated game must be playable: all core elements present.
+            game_issues = WT.validate_game_html(page)
+            assert not game_issues, game_issues
             html_url = item["url"]
             # The immediate short follow-up must reuse the file just generated.
             f_events, f_secs = sse(dict(message="游戏呢)", mode="auto"))

@@ -519,6 +519,209 @@ def shutil_which(name):
     return None
 
 
+GAME_HINT = re.compile(r"游戏|贪吃蛇|snake|俄罗斯方块|tetris|打砖块|breakout|迷宫|maze|flappy|扫雷|minesweeper|2048|五子棋|gomoku", re.I)
+SNAKE_HINT = re.compile(r"贪吃蛇|snake", re.I)
+
+
+def looks_like_game(message):
+    return bool(GAME_HINT.search(str(message or "")))
+
+
+def is_snake_request(message):
+    return bool(SNAKE_HINT.search(str(message or "")))
+
+
+def validate_game_html(html):
+    """Check a generated HTML game for the elements a playable game needs."""
+    if not isinstance(html, str) or not html.strip():
+        return ["HTML 内容为空"]
+    low = html.lower()
+    issues = []
+    if "<canvas" not in low:
+        issues.append("缺少 <canvas> 画布元素")
+    if not re.search(r"requestanimationframe|setinterval", low):
+        issues.append("缺少游戏主循环（requestAnimationFrame 或 setInterval）")
+    if "keydown" not in low:
+        issues.append("缺少键盘控制（keydown 监听）")
+    if not re.search(r"arrowup|arrowleft|['\"]w['\"]\s*[:,]|['\"]a['\"]\s*[:,]", low):
+        issues.append("缺少方向键或 WASD 方向控制")
+    if not re.search(r"food|食物", low):
+        issues.append("缺少食物生成逻辑")
+    if not re.search(r"score|得分|分数", low):
+        issues.append("缺少得分显示")
+    if not re.search(r"gameover|game[- _]?over|游戏结束", low):
+        issues.append("缺少游戏结束处理")
+    if not re.search(r"restart|再来一局|重新开始|开始游戏|startbtn", low):
+        issues.append("缺少开始/重新开始机制")
+    return issues
+
+
+_SNAKE_TEMPLATE = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{TITLE}</title>
+<style>
+  body{{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#10141c;color:#eef3fb;font-family:'Microsoft YaHei','PingFang SC',sans-serif}}
+  h1{{font-size:22px;margin:8px 0 6px;letter-spacing:1px}}
+  #hud{{display:flex;gap:22px;font-size:15px;margin-bottom:10px}}
+  #hud b{{color:#7aa7ff;font-size:17px}}
+  #wrap{{position:relative}}
+  canvas{{background:#151a24;border:2px solid #2a3550;border-radius:10px;display:block}}
+  #overlay{{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(16,20,28,.85);border-radius:10px;gap:12px}}
+  #overlay.hidden{{display:none}}
+  #overlay p{{margin:0;font-size:18px}}
+  button{{padding:10px 26px;border:0;border-radius:9px;background:#0b57d0;color:#fff;font-size:15px;cursor:pointer;transition:background .15s}}
+  button:hover{{background:#2f75e6}}
+  #tips{{color:#8a97ad;font-size:12.5px;margin-top:12px;text-align:center;line-height:1.8}}
+</style>
+</head>
+<body>
+<h1>{TITLE}</h1>
+<div id="hud"><span>得分 <b id="score">0</b></span><span>最高 <b id="best">0</b></span></div>
+<div id="wrap">
+  <canvas id="game" width="480" height="480"></canvas>
+  <div id="overlay"><p id="msg">按"开始游戏"或空格键开始</p><button id="startBtn">开始游戏</button></div>
+</div>
+<div id="tips">方向键 / WASD 控制 · 空格 开始 / 暂停 / 继续 · 撞墙或撞到自己结束</div>
+<script>
+(function () {{
+  'use strict';
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var overlay = document.getElementById('overlay');
+  var msgEl = document.getElementById('msg');
+  var startBtn = document.getElementById('startBtn');
+  var CELL = 24, COLS = canvas.width / CELL, ROWS = canvas.height / CELL;
+  var snake, dir, nextDir, food, score, timer = null, speed, paused = false, running = false;
+  var best = 0;
+  try {{ best = parseInt(localStorage.getItem('oxygenSnakeBest') || '0', 10) || 0; }} catch (e) {{}}
+  bestEl.textContent = best;
+
+  function reset() {{
+    snake = [{{x: 8, y: 12}}, {{x: 7, y: 12}}, {{x: 6, y: 12}}];
+    dir = {{x: 1, y: 0}}; nextDir = dir;
+    score = 0; speed = 150; paused = false;
+    scoreEl.textContent = '0';
+    spawnFood();
+  }}
+
+  function spawnFood() {{
+    var f;
+    do {{
+      f = {{x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS)}};
+    }} while (snake.some(function (s) {{ return s.x === f.x && s.y === f.y; }}));
+    food = f;
+  }}
+
+  function restartTimer() {{
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () {{ if (running && !paused) step(); }}, speed);
+  }}
+
+  function step() {{
+    dir = nextDir;
+    var head = {{x: snake[0].x + dir.x, y: snake[0].y + dir.y}};
+    var hitWall = head.x < 0 || head.y < 0 || head.x >= COLS || head.y >= ROWS;
+    var hitSelf = snake.some(function (s) {{ return s.x === head.x && s.y === head.y; }});
+    if (hitWall || hitSelf) {{ gameOver(); return; }}
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {{
+      score += 10;
+      scoreEl.textContent = score;
+      if (score > best) {{
+        best = score;
+        bestEl.textContent = best;
+        try {{ localStorage.setItem('oxygenSnakeBest', String(best)); }} catch (e) {{}}
+      }}
+      if (speed > 70) {{ speed -= 4; restartTimer(); }}
+      spawnFood();
+    }} else {{
+      snake.pop();
+    }}
+    draw();
+  }}
+
+  function draw() {{
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    for (var i = 0; i <= COLS; i++) {{
+      ctx.beginPath(); ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height); ctx.stroke();
+    }}
+    for (var j = 0; j <= ROWS; j++) {{
+      ctx.beginPath(); ctx.moveTo(0, j * CELL); ctx.lineTo(canvas.width, j * CELL); ctx.stroke();
+    }}
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath();
+    ctx.arc(food.x * CELL + CELL / 2, food.y * CELL + CELL / 2, CELL / 2 - 4, 0, Math.PI * 2);
+    ctx.fill();
+    snake.forEach(function (s, idx) {{
+      ctx.fillStyle = idx === 0 ? '#7aa7ff' : '#4d7fea';
+      ctx.fillRect(s.x * CELL + 1, s.y * CELL + 1, CELL - 2, CELL - 2);
+    }});
+    if (running && paused) {{
+      ctx.fillStyle = 'rgba(238,243,251,.85)';
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('已暂停 - 按空格继续', canvas.width / 2, canvas.height / 2);
+    }}
+  }}
+
+  function start() {{
+    reset();
+    running = true; paused = false;
+    overlay.classList.add('hidden');
+    restartTimer();
+    draw();
+  }}
+
+  function gameOver() {{
+    running = false;
+    if (timer) {{ clearInterval(timer); timer = null; }}
+    msgEl.textContent = '游戏结束 · 得分 ' + score;
+    startBtn.textContent = '再来一局';
+    overlay.classList.remove('hidden');
+  }}
+
+  var KEY_DIRS = {{
+    ArrowUp: {{x: 0, y: -1}}, ArrowDown: {{x: 0, y: 1}}, ArrowLeft: {{x: -1, y: 0}}, ArrowRight: {{x: 1, y: 0}},
+    w: {{x: 0, y: -1}}, s: {{x: 0, y: 1}}, a: {{x: -1, y: 0}}, d: {{x: 1, y: 0}},
+    W: {{x: 0, y: -1}}, S: {{x: 0, y: 1}}, A: {{x: -1, y: 0}}, D: {{x: 1, y: 0}}
+  }};
+
+  document.addEventListener('keydown', function (e) {{
+    if (e.key === ' ') {{
+      e.preventDefault();
+      if (!running) {{ start(); return; }}
+      paused = !paused;
+      draw();
+      return;
+    }}
+    var d = KEY_DIRS[e.key];
+    if (!d || !running) return;
+    e.preventDefault();
+    if (d.x === -dir.x && d.y === -dir.y) return;
+    nextDir = d;
+  }});
+
+  startBtn.addEventListener('click', start);
+  reset();
+  draw();
+}})();
+</script>
+</body>
+</html>
+"""
+
+
+def snake_game_html(title="贪吃蛇"):
+    safe_title = clean_text(title, 40) or "贪吃蛇"
+    return _SNAKE_TEMPLATE.replace("{TITLE}", html_lib.escape(safe_title))
+
+
 def validate_code_reply(reply):
     issues, checked = [], []
     for lang, code in extract_code_blocks(reply):

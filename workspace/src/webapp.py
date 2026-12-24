@@ -815,7 +815,7 @@ class AppState:
         def on_chunk(chunk, total):
             emit("delta", dict(text=chunk))
 
-        max_new = max(512, min(900, self.args.context - n - 64))
+        max_new = max(768, min(1600, self.args.context - n - 64))
         try:
             raw = stream_model(self.server.base_url, prompt, max_new,
                                self.args.temperature, self.args.top_p, self.args.top_k, on_chunk)
@@ -865,7 +865,7 @@ class AppState:
         def on_chunk(chunk, total):
             emit("delta", dict(text=chunk))
 
-        max_new = max(768, min(1800, self.args.context - n - 64))
+        max_new = max(1024, min(3200, self.args.context - n - 64))
         try:
             raw = stream_model(self.server.base_url, prompt, max_new,
                                self.args.temperature, self.args.top_p, self.args.top_k, on_chunk)
@@ -889,7 +889,7 @@ class AppState:
                            "\n\n原回答：\n" + reply[-6500:])
             try:
                 rprompt, rn = build_prompt(self.tok, CODE_PROMPT, [], repair_user, 1800)
-                rmax = max(768, min(1800, self.args.context - rn - 64))
+                rmax = max(1024, min(3200, self.args.context - rn - 64))
                 fixed_raw = stream_model(self.server.base_url, rprompt, rmax, 0.1,
                                          self.args.top_p, self.args.top_k, None)
                 fixed = fixed_raw.strip()
@@ -1043,6 +1043,34 @@ class AppState:
         if spec is not None:
             if spec.get("type") == "html" and cdn_infos:
                 spec["html"] = WT.ensure_cdn_in_html(spec.get("html", ""), cdn_infos)
+            game_fallback = False
+            if spec.get("type") == "html" and WT.looks_like_game(message):
+                issues = WT.validate_game_html(spec.get("html", ""))
+                if issues:
+                    emit("status", dict(text="正在完善游戏交互逻辑...", progress=True))
+                    g_user = (message + "\n\n你上一版生成的 HTML 游戏存在以下问题，请重新生成完整单文件游戏并修复全部问题（仍只输出 type 为 html 的合法 JSON，格式与之前一致）：\n"
+                              + "\n".join("- " + x for x in issues)
+                              + "\n\n硬性要求：单文件完整实现，包含初始化、主循环、键盘控制、得分、游戏结束和重新开始，不要只给片段。")
+                    try:
+                        gp, gn = build_prompt(self.tok, OT.OFFICE_SYS_PROMPT, [], g_user, min(self.args.max_prompt_tokens, 2600))
+                        graw = gen(gp, context_cap(gn, self.args.office_max_new), 0.05)
+                        gspec = OT.parse_spec(graw, allowed_type="html")
+                        if gspec is None:
+                            gspec = code_html_spec(graw)
+                        if gspec is not None:
+                            if cdn_infos:
+                                gspec["html"] = WT.ensure_cdn_in_html(gspec.get("html", ""), cdn_infos)
+                            g2 = WT.validate_game_html(gspec.get("html", ""))
+                            if len(g2) < len(issues):
+                                spec = gspec
+                                raw = graw
+                                issues = g2
+                    except Exception:
+                        pass
+                if issues and WT.is_snake_request(message):
+                    emit("status", dict(text="已切换到内置验证版贪吃蛇引擎...", progress=False))
+                    spec["html"] = WT.snake_game_html(spec.get("title") or html_title_from_message(message))
+                    game_fallback = True
             try:
                 meta = OT.export_spec(spec, outdir=OUTPUT_DIR)
             except Exception as exc:
@@ -1058,7 +1086,8 @@ class AppState:
             emit("done", dict(message=dict(role="assistant", content=summary, files=files, kind="office"),
                               stats=dict(model=self.entry["name"], mode="office", prompt_tokens=n,
                                          file_type=meta["type"], chars=len(raw),
-                                         recovered_from_code=recovered_from_code)))
+                                         recovered_from_code=recovered_from_code,
+                                         game_fallback=game_fallback)))
             return
 
         # not valid JSON: if it looks like plain advice / chat, return it as text
@@ -1347,10 +1376,10 @@ if __name__ == "__main__":
     ap.add_argument("--server-bin", default=os.environ.get("OXYGEN_LLAMA_SERVER", "F:/AI/llama.cpp/bin/llama-server.exe"))
     ap.add_argument("--ngl", type=int, default=99)
     ap.add_argument("--threads", type=int, default=8)
-    ap.add_argument("--context", type=int, default=4096)
-    ap.add_argument("--max-new", type=int, default=512)
-    ap.add_argument("--office-max-new", type=int, default=2400)
-    ap.add_argument("--max-prompt-tokens", type=int, default=2048)
+    ap.add_argument("--context", type=int, default=8192)
+    ap.add_argument("--max-new", type=int, default=1024)
+    ap.add_argument("--office-max-new", type=int, default=3000)
+    ap.add_argument("--max-prompt-tokens", type=int, default=3072)
     ap.add_argument("--max-history-turns", type=int, default=20)
     ap.add_argument("--temperature", type=float, default=0.3)
     ap.add_argument("--office-temperature", type=float, default=0.2)

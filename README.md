@@ -65,7 +65,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 ### 页面能力
 
 - Material Design 3 界面，采用统一 C 端对话入口，不再要求用户切换办公 / 百科 / 搜索 / 编码 / 工作目录模式，也不要求选择输出类型；后端 `route_chat_mode` 根据自然语言自动路由到文件生成、联网搜索、编码或知识问答。生成期间聊天区使用即时滚动跟随最新内容，输入框高度按 24px 文本行阶梯平滑过渡（单行 44px，最多 160px 后内部滚动）。
-- 对话区：流式输出、Markdown 安全渲染、生成进度提示、文件下载卡片与联网来源卡片；短追问（如“游戏呢)”）会直接复用上一份文件。代码块从流式输出开始即带深色主题样式，左上角显示语言标签，右上角提供复制按钮（带成功/失败反馈）；历史消息同样适用。
+- 对话区：流式输出、Markdown 安全渲染、生成进度提示、文件下载卡片与联网来源卡片；短追问（如“游戏呢)”）会直接复用上一份文件。代码块从流式输出开始即带深色主题样式，左上角显示语言标签，右上角提供复制按钮（带成功/失败反馈）；历史消息同样适用。流式期间按动画帧节流重绘并禁用代码块入场动画重放，消除样式抽搐；完成后恢复一次性入场动画。
 - 本地文件入口：收在右上角文件夹按钮中，默认根目录为 `workspace/work`，支持列目录、读取、新建目录/文本文件、覆盖保存（确认后自动生成带时间戳的 `.bak-*` 备份）和下载；拒绝目录穿越、绝对路径和系统敏感根目录，不提供删除/重命名/递归操作。写入使用 UTF-8 字节以保持跨平台换行一致。
 - 模型选择：`Oxygen 4B 智能体版 Q8_0`（默认）、`Oxygen 4B 办公版 Q8_0`、`Oxygen 4B 小百科 Q8_0`、`Oxygen 1.7B 小百科 Q8_0`、`Qwen3-4B-Instruct-2507 原版 Q4_K_M`；切换会重启自带 llama-server 并保留对话上下文，选择写入 `workspace/memory/web_settings.json`。
 - 对话历史与持久记忆保存到 `workspace/memory/web_history.json`（最近 20 轮，含生成的文件卡片）；"新建对话"清空历史。
@@ -76,13 +76,14 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 1. `src/office_tools.py` 定义 `OFFICE_SYS_PROMPT` 与六种 JSON 协议：docx 用 sections（heading、paragraphs、bullets、table）；pptx 用 slides（title、bullets、notes）；xlsx 用 sheets（name、title、headers、rows、widths）；md 用 content；html 用 html；zip 用 files（含 md/html 文件对象）。
 2. Web 后端按模式构造提示词，通过 llama-server 流式生成；模型返回 JSON 后由 `parse_spec` 校验，`export_spec` 使用 python-docx、python-pptx、openpyxl 生成真实 Office 文件，Markdown/HTML 直接写出，ZIP 用标准库打包并展平路径后提供下载链接。
 3. 解析兼容代码块、前后说明、首个符合协议的 JSON 对象，并对小模型常见 JSON 缺陷做窄范围修复：HTML 键缺少冒号/引号或根括号、重复的 `files` 键合并、ZIP 外层损坏时恢复完整文件对象；嵌套的普通 JSON 对象不会劫持根对象。
-4. 办公模式完全由自然语言判断交付类型，前端不再提供输出类型选择器。若首次输出不是合法 JSON 或类型不符，会清空历史加强格式约束重试一次；HTML 重试附加简洁篇幅约束，ZIP 会核对用户明确列出的文件名并补足缺失文件后重试；若模型只返回完整 HTML 或 Markdown 代码块，或声称无法提供文件，后端自动提取并导出对应文件。生成上限在 4096 上下文中按实际 prompt 长度动态限制（默认最多 2400 tokens），默认温度 0.2、重试温度 0.05。失败时展示错误与模型原始输出片段供排查。非 JSON 的咨询类回答直接作为普通文本返回。
+4. 办公模式完全由自然语言判断交付类型，前端不再提供输出类型选择器。若首次输出不是合法 JSON 或类型不符，会清空历史加强格式约束重试一次；HTML 重试附加简洁篇幅约束，ZIP 会核对用户明确列出的文件名并补足缺失文件后重试；若模型只返回完整 HTML 或 Markdown 代码块，或声称无法提供文件，后端自动提取并导出对应文件。生成上限在 8192 上下文中按实际 prompt 长度动态限制（办公默认最多 3000 tokens），默认温度 0.2、重试温度 0.05。失败时展示错误与模型原始输出片段供排查。非 JSON 的咨询类回答直接作为普通文本返回。
 5. 文档样式：Word 含标题、副标题、章节标题、首行缩进正文、要点和网格表格；PPT 16:9、标题页与内容页、强调色条、每页要点和演讲者备注；Excel 含表题、深色表头、边框、列宽、选中冻结与多工作表。
 
 ### 联网搜索与编码增强
 
-- `src/web_tools.py`：DuckDuckGo HTML 搜索（Bing RSS 兜底）、公开网页读取、结果去重与上下文整理；统一入口遇到最新信息、实时查询或库/CDN 问题会自动联网，基于来源回答并标注 `[编号]`，前端展示可点击的来源卡片。
-- 编码增强：统一入口识别代码任务后自动进入编码流程；自动识别 Layui、Bootstrap、Vue、ECharts、jQuery、Element Plus、Font Awesome、Tailwind 等库，通过 jsDelivr API 解析最新版本并 HEAD 校验官方 CDN 链接；检索相关文档摘要注入提示词；生成的 HTML 代码块自动补入缺失的已核验 CDN 标签；对 Python、JavaScript、HTML 内联脚本和 JSON 做语法检查，发现问题时自动二次修复并替换输出。编码生成上限提升到最多 1800 tokens。
+- `src/web_tools.py`：DuckDuckGo HTML 搜索（Bing RSS 兜底）、公开网页读取、结果去重与上下文整理；HTML 游戏完整性校验与内置验证版贪吃蛇模板；统一入口遇到最新信息、实时查询或库/CDN 问题会自动联网，基于来源回答并标注 `[编号]`，前端展示可点击的来源卡片。
+- 编码增强：统一入口识别代码任务后自动进入编码流程；自动识别 Layui、Bootstrap、Vue、ECharts、jQuery、Element Plus、Font Awesome、Tailwind 等库，通过 jsDelivr API 解析最新版本并 HEAD 校验官方 CDN 链接；检索相关文档摘要注入提示词；生成的 HTML 代码块自动补入缺失的已核验 CDN 标签；对 Python、JavaScript、HTML 内联脚本和 JSON 做语法检查，发现问题时自动二次修复并替换输出。编码生成上限提升到最多 3200 tokens。
+- 游戏质量保障：生成 HTML 游戏时自动校验画布、主循环、键盘控制、食物、得分、结束与重开等要素，缺失项触发针对性修复重试；贪吃蛇请求重试后仍不完整时，自动切换到内置验证版贪吃蛇引擎（Canvas、方向键/WASD、计分与最高分、暂停、游戏结束与重开），保证可玩。
 - 办公 HTML：用户要求 CDN 时同样解析并强制注入已核验 CDN 标签；HTML 导出保留交互脚本、事件属性和 CDN，确保贪吃蛇等游戏可直接运行。
 
 ### 智能体模型训练与评测
@@ -90,7 +91,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 `src/build_office_corpus.py` 用 4B 量化教师生成 179 条办公/编码/QA 指令，经 `office_tools.parse_spec` 校验通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条，按 127 训练 / 26 开发切分；`src/train_office.py` 混入 120 条通用回放，共 247 行训练，采用 NF4 QLoRA（r16，q/k/v/o，max_len 1536，batch 4，2 epoch 124 step）以缩短上下文避免主机内存换页。第 1 轮 dev NLL 0.3176，第 2 轮 0.3051 最优并保存；导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 流程，得到 `oxygen-4b-agent-Q8_0.gguf`（4.28 GB）。旧办公版模型与适配器继续保留，可在网页端切换。
 
 - 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_agent_web.py` 为需先启动 Web 服务的端到端回归。
-- 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_unified.log`，不入库）：自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 10.1 秒、ZIP 约 21.5 秒、联网搜索约 14.3 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.01 秒；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
+- 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_capacity.log`，不入库）：自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
 - 新增能力实测（`workspace/logs/verify_caps.log`）：联网搜索约 17.4 秒返回 5 个来源；Layui CDN 编码输出包含真实 jsDelivr 地址与脚本；办公模式生成 `login_1.html` 包含 Layui CDN、脚本和 `layui.use`；贪吃蛇 HTML 内联脚本通过 `node --check`。
 - 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录。
 

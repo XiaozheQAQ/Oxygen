@@ -81,7 +81,7 @@ function codeBlockHTML(b) {
   const lang = (b && b.lang) || '';
   const label = CODE_LANG_LABELS[lang] || (lang ? lang.toUpperCase() : '代码');
   const caret = b && b.live ? '<span class="stream-caret"></span>' : '';
-  return '<div class="code-block">' +
+  return '<div class="code-block' + (b && b.live ? ' live' : '') + '">' +
     '<div class="code-head"><span class="code-lang">' + esc(label) + '</span>' +
     '<button type="button" class="code-copy ripple" aria-label="复制代码" title="复制代码">' + COPY_ICON + '</button></div>' +
     '<pre><code>' + esc((b && b.code || '').replace(/\n$/, '')) + caret + '</code></pre></div>';
@@ -539,6 +539,23 @@ async function sendMessage() {
   let finalEvent = null;
   let errorMsg = '';
   let lastProgress = 0;
+  // Re-rendering the whole bubble on every delta replays CSS animations and
+  // causes visible jitter; paint at most once per animation frame instead.
+  let renderQueued = false;
+  let finalized = false;
+  const paintStream = () => {
+    stream.bubble.innerHTML = renderMarkdown(acc, { liveFence: true });
+    scheduleScroll();
+  };
+  const throttledPaint = () => {
+    if (renderQueued || finalized) return;
+    renderQueued = true;
+    requestAnimationFrame(() => {
+      renderQueued = false;
+      if (finalized) return;
+      paintStream();
+    });
+  };
 
   const handleEvent = (event, data) => {
     if (event === 'meta') {
@@ -553,8 +570,7 @@ async function sendMessage() {
       if (full) {
         if (!gotDelta) { gotDelta = true; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
         acc = full;
-        stream.bubble.innerHTML = renderMarkdown(acc, { liveFence: true });
-        scheduleScroll();
+        throttledPaint();
       }
     } else if (event === 'status') {
       if (!gotDelta && data && data.text) setBubbleStatus(stream.bubble, data.text);
@@ -571,8 +587,7 @@ async function sendMessage() {
       if (!piece) return;
       if (!gotDelta) { gotDelta = true; acc = ''; stream.bubble.classList.remove('loading'); stream.bubble.classList.add('streaming'); }
       acc += piece;
-      stream.bubble.innerHTML = renderMarkdown(acc, { liveFence: true });
-      scheduleScroll();
+      throttledPaint();
     } else if (event === 'error') {
       errorMsg = (data && data.message) || '生成失败';
     } else if (event === 'done') {
@@ -596,6 +611,7 @@ async function sendMessage() {
   if (!finalContent && errorMsg) finalContent = '生成失败：' + errorMsg;
   if (!finalContent) finalContent = '未收到有效回复，请重试。';
   stream.bubble.classList.remove('streaming');
+  finalized = true;
   stream.bubble.innerHTML = renderMarkdown(finalContent);
   if (doneMsg && doneMsg.files && doneMsg.files.length) {
     stream.bubble.insertAdjacentHTML('beforeend', fileCardsHTML(doneMsg.files));
@@ -616,6 +632,7 @@ async function sendMessage() {
     if (doneMsg.kind === 'office') {
       const suffix = stats.file_type ? ' · ' + String(stats.file_type).toUpperCase() : '';
       if (stats.reused) metaText = '已重新提供上一份文件' + suffix;
+      else if (stats.game_fallback) metaText = '已使用内置验证版游戏引擎生成' + suffix;
       else if (stats.recovered_from_code) metaText = '已从模型代码块保存为 ' + String(stats.file_type || 'file').toUpperCase() + ' 文件';
       else metaText = '办公文档已生成 · 模型 ' + (stats.model || '') + suffix;
     } else if (doneMsg.kind === 'search') {

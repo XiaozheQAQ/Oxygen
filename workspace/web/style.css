@@ -510,6 +510,7 @@ a { color: inherit; }
   box-shadow: 0 2px 6px rgba(15, 23, 42, .14);
   animation: codeIn 240ms var(--ease-standard) both;
 }
+.code-block.live { animation: none; }
 .code-head {
   display: flex;
   align-items: center;

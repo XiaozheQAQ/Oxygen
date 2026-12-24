@@ -68,6 +68,33 @@ class WebToolsTests(unittest.TestCase):
         self.assertEqual(out[0]["content"], "Layui 文档正文")
         self.assertTrue(out[0]["snippet"])
 
+    def test_validate_game_html(self):
+        ok = WT.validate_game_html(WT.snake_game_html("贪吃蛇"))
+        self.assertEqual(ok, [])
+        broken = WT.validate_game_html("<html><body><h1>游戏</h1></body></html>")
+        self.assertGreaterEqual(len(broken), 5)
+        self.assertTrue(any("canvas" in x for x in broken))
+        self.assertTrue(any("keydown" in x for x in broken))
+
+    def test_snake_template_is_complete_and_safe(self):
+        html = WT.snake_game_html("我的贪吃蛇<script>x</script>")
+        self.assertIn("<canvas", html)
+        self.assertIn("keydown", html)
+        self.assertIn("setInterval", html)
+        self.assertIn("游戏结束", html)
+        self.assertIn("再来一局", html)
+        self.assertIn("food", html)
+        self.assertIn("score", html)
+        self.assertNotIn("<script>x</script>", html)
+        self.assertIn("我的贪吃蛇", html)
+
+    def test_game_detection(self):
+        self.assertTrue(WT.looks_like_game("写一个贪吃蛇游戏"))
+        self.assertTrue(WT.looks_like_game("帮我做个俄罗斯方块"))
+        self.assertFalse(WT.looks_like_game("写一份季度工作总结"))
+        self.assertTrue(WT.is_snake_request("贪吃蛇（html）"))
+        self.assertFalse(WT.is_snake_request("俄罗斯方块"))
+
     def test_validate_code_reply(self):
         good_py = WT.validate_code_reply("```python\ndef add(a, b):\n    return a + b\n```")
         self.assertTrue(good_py["ok"])
