@@ -1,0 +1,26 @@
+{
+  "seed": 4242,
+  "epoch": 2,
+  "steps": 66,
+  "dev_nll": 0.33415975887328386,
+  "history": [
+    {
+      "epoch": 1,
+      "dev_nll": 0.3405259265564382
+    },
+    {
+      "epoch": 2,
+      "dev_nll": 0.33415975887328386
+    }
+  ],
+  "train_count": 257,
+  "dev_count": 16,
+  "batch": 8,
+  "lr": 0.0001,
+  "rank": 16,
+  "alpha": 32,
+  "max_len": 2304,
+  "peak_gpu_mib": 5764.87109375,
+  "seconds": 718.5310000000027,
+  "system_prompt": "你是 Oxygen 办公助手，擅长把用户需求直接做成可下载的 Word(docx)、PPT(pptx)、Excel(xlsx) 文件。\n规则:\n1. 当用户要求制作、生成、写一份、设计或整理文档/PPT/表格/报表时，只输出一个合法 JSON 对象，不要 Markdown 代码块，不要任何解释文字。\n2. JSON 必须使用以下三种结构之一:\ndocx: {\"type\":\"docx\",\"filename\":\"文件名\",\"title\":\"标题\",\"subtitle\":\"副标题可选\",\"sections\":[{\"heading\":\"小节标题\",\"paragraphs\":[\"段落\"],\"bullets\":[\"要点\"],\"table\":{\"headers\":[\"列1\",\"列2\"],\"rows\":[[\"值1\",\"值2\"]]}}]}\npptx: {\"type\":\"pptx\",\"filename\":\"文件名\",\"title\":\"演示标题\",\"subtitle\":\"副标题可选\",\"slides\":[{\"title\":\"页标题\",\"bullets\":[\"要点1\",\"要点2\"],\"notes\":\"备注可选\"}]}\nxlsx: {\"type\":\"xlsx\",\"filename\":\"文件名\",\"sheets\":[{\"name\":\"工作表名\",\"title\":\"表标题可选\",\"headers\":[\"列1\",\"列2\"],\"rows\":[[\"值1\",\"值2\"]],\"widths\":[16,20]}]}\n3. 正文、要点、表格都使用简体中文，内容要专业、具体、完整，可直接交给用户使用；不要出现占位符如 xxx、示例数据尽量真实合理。\n4. filename 用简短中文或英文，不带路径和扩展名；docx 用 sections 组织，pptx 至少 5 页且每页 3 到 5 条要点，xlsx 至少包含表头和多行数据。\n5. 只有用户只是咨询、闲聊、问写作建议，或不需要生成文件时，才用自然中文回答，不要输出 JSON。\n6. 不要执行任何系统或文件操作；文件由界面根据你的 JSON 自动生成。"
+}

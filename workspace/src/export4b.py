@@ -41,8 +41,9 @@ def replace_linear4bit(module):
             replace_linear4bit(child)
 
 
-def main(merged):
+def main(merged, adapter=ADAPTER):
     merged = Path(merged)
+    adapter = Path(adapter)
     merged.mkdir(parents=True, exist_ok=True)
     bnb_cfg = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                  bnb_4bit_use_double_quant=True,
@@ -70,8 +71,8 @@ def main(merged):
             pass
     torch.cuda.empty_cache()
     print("GPU peak after dequant MiB", round(torch.cuda.max_memory_allocated() / 2**20), flush=True)
-    print("Applying adapter", ADAPTER, flush=True)
-    model = PeftModel.from_pretrained(model, str(ADAPTER), is_trainable=False, local_files_only=True)
+    print("Applying adapter", adapter, flush=True)
+    model = PeftModel.from_pretrained(model, str(adapter), is_trainable=False, local_files_only=True)
     model = model.merge_and_unload()
     model = model.to("cpu")
     model.config.use_cache = True
@@ -89,4 +90,6 @@ def main(merged):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--merged", default=str(WORK / "tmp/merged4b_bf16"))
-    main(ap.parse_args().merged)
+    ap.add_argument("--adapter", default=str(ADAPTER))
+    a = ap.parse_args()
+    main(a.merged, a.adapter)

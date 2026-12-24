@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxygen · 本地办公智能体</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">O</div>
+      <div>
+        <h1>Oxygen</h1>
+        <p>本地办公智能体</p>
+      </div>
+    </div>
+    <button id="newChat" class="new-chat" type="button"><span>＋</span> 新建对话</button>
+
+    <div class="side-section">
+      <div class="side-label">工作模式</div>
+      <div class="mode-switch" id="modeSwitch">
+        <button type="button" data-mode="office" class="active">办公文档</button>
+        <button type="button" data-mode="encyclopedia">百科问答</button>
+      </div>
+      <div id="officeOptions" class="side-sub">
+        <div class="mini-label">输出类型</div>
+        <div class="type-grid" id="typeGrid">
+          <button type="button" data-type="auto" class="active">自动判断</button>
+          <button type="button" data-type="docx">Word 文档</button>
+          <button type="button" data-type="pptx">PPT 演示</button>
+          <button type="button" data-type="xlsx">Excel 表格</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-section grow">
+      <div class="side-label">选择模型</div>
+      <div id="modelList" class="model-list"><div class="loading-line">加载中...</div></div>
+    </div>
+
+    <div class="side-footer">
+      <div class="status-line"><span id="statusDot" class="dot"></span><span id="statusText">正在连接模型...</span></div>
+      <button id="clearMem" class="link-btn" type="button">清空对话与记忆</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-title">
+        <h2 id="modeTitle">办公文档助手</h2>
+        <p id="modeSub">描述需求，自动生成 Word、PPT 或 Excel 文件</p>
+      </div>
+      <div class="top-meta">
+        <span class="pill" id="modelBadge">--</span>
+        <span class="pill ghost" id="ctxBadge">上下文 --</span>
+      </div>
+    </header>
+
+    <section id="chat" class="chat">
+      <div id="welcome" class="welcome">
+        <div class="welcome-logo">O</div>
+        <h2>今天想完成什么工作？</h2>
+        <p id="welcomeText">直接说出需求，我会为你生成可下载的 Word、PPT 或 Excel 文档，也可以回答办公与知识问题。</p>
+        <div id="suggestions" class="suggestions"></div>
+      </div>
+      <div id="messages" class="messages"></div>
+    </section>
+
+    <footer class="composer-wrap">
+      <form id="composer" class="composer">
+        <textarea id="input" rows="1" placeholder="例如：帮我做一份第四季度工作总结 Word 文档..." autocomplete="off"></textarea>
+        <button id="sendBtn" class="send-btn" type="submit" aria-label="发送">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a1 1 0 00-1.4.92v5.3c0 .5.36.92.86.99L13 12 2.86 13.19a1 1 0 00-.86.99v5.3a1 1 0 001.4.92z" fill="currentColor"/></svg>
+        </button>
+      </form>
+      <div class="composer-hint">
+        <span>Enter 发送 · Shift+Enter 换行 · 文件生成后保存在本地 outputs 目录</span>
+        <span id="busyHint"></span>
+      </div>
+    </footer>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

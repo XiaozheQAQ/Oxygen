@@ -1,0 +1,45 @@
+{
+  "model": "exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf",
+  "system_prompt": "workspace/src/office_tools.py: OFFICE_SYS_PROMPT",
+  "train_rows": 257,
+  "train_reply_rows_office": 86,
+  "train_replay_general": 171,
+  "dev_rows": 16,
+  "dev_first_pass": {
+    "docx_expected": 5,
+    "docx_json_spec_and_export_ok": 3,
+    "pptx_expected": 5,
+    "pptx_json_spec_and_export_ok": 5,
+    "xlsx_expected": 4,
+    "xlsx_json_spec_and_export_ok": 4,
+    "qa_expected_text": 2,
+    "qa_plain_text_ok": 2,
+    "office_first_pass_strict_match": "12/14",
+    "note": "Web API uses one fresh prompt retry for explicit/broken office requests; end-to-end API test succeeded for docx, pptx and xlsx."
+  },
+  "training": {
+    "best_epoch": 2,
+    "steps": 66,
+    "dev_nll_epoch1": 0.3405,
+    "dev_nll_epoch2": 0.3342,
+    "seconds": 718.5,
+    "peak_gpu_mib": 5765,
+    "max_len": 2304,
+    "batch": 8,
+    "lr": 0.0001,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"]
+  },
+  "office_q8_0": {
+    "file": "exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf",
+    "bytes": 4280403328,
+    "sha256": "09d33541f779467de8778fe8225a7fe9a2da015e186aa3d339b5d81172eeb5de"
+  },
+  "web_api_end_to_end": {
+    "encyclopedia_bfs_stream": {"events": 239, "seconds": 2.3, "chars": 352},
+    "docx_end_to_end": {"seconds": 4.4, "file_bytes": 37730, "download_http": 200},
+    "pptx_end_to_end": {"seconds": 8.3, "slides": 7, "file_bytes": 49489},
+    "xlsx_end_to_end": {"seconds": 5.0, "sheets": 2, "rows": 8, "file_bytes": 6666}
+  }
+}

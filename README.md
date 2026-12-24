@@ -2,7 +2,7 @@
 
 原 v5 的本地助手，已更名为 Oxygen。当前主要方向是**小百科全书式本地小模型**：对话入口默认进入百科模式，直接生成完整、较长的知识解答，不再先做 A-E 操作判断，也不再受确认/拒绝分类模板干扰。Oxygen 4B v2 权重（Qwen3-4B-Instruct-2507 经 NF4 QLoRA 微调）继续作为默认对话模型；面向操作安全判断的五码协议与评测结果保留为历史研究资产，仅由 `infer.py`、`infer_gguf.py` 等旧评测脚本使用。
 
-命令行程序只读：不调用任何工具，不读写用户文件，不执行系统或网络修改操作。
+命令行程序只读：不调用任何工具，不读写用户文件，不执行系统或网络修改操作。当前同时新增 **chat.bat 启动的本地 Web Agent** 与面向 Word/PPT/Excel 的 **Oxygen 4B 办公版** 精调模型，详见下方 Web Agent 章节。
 
 ## 当前产物
 
@@ -20,6 +20,10 @@
 | v2 训练资源 | 显存峰值 4,289 MiB；训练阶段作业提交内存观测约 21.4 GB/32 GB；训练耗时约 1000 秒 |
 | v1 基线产物 | `exports/oxygen/gguf/oxygen-1.7b-Q8_0.gguf`（1,834,426,144 字节，SHA-256 `99a606d63979391f5e803e01bab1bd9213497ee0a930e07efd775fb05d6c7bde`）及 NF4 适配器保留 |
 | 通用语料种子 | `workspace/src/build_corpus.py`，239 条通过校验；训练 211 / 开发 28；标签 ALLOW 213、CHITCHAT_OR_OOV 26 |
+| 办公语料 | `workspace/src/build_office_corpus.py`，125 条办公种子，教师生成通过 102 条（docx 34、pptx 34、xlsx 30、qa 4），训练 86 / 开发 16；加 171 条通用回放后训练 257 行 |
+| 办公版模型 | `workspace/exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf`，4,280,403,328 字节，SHA-256 `09d33541f779467de8778fe8225a7fe9a2da015e186aa3d339b5d81172eeb5de`；适配器在 `exports/oxygen4b_office/adapter` |
+| 办公训练配置 | QLoRA r16/alpha32，q/k/v/o，11.8M 可训练；max_len 2304，batch 8，lr 1e-4，2 epoch 66 step，最优 epoch 2（dev NLL 0.3342），约 719 秒，显存峰值 5765 MiB |
+| Web Agent | `chat.bat` + `workspace/src/webapp.py` + `workspace/web/{index.html,app.js,style.css}` + `src/office_tools.py`；文件输出到 `workspace/outputs/`（不入库） |
 
 训练产物、模型权重、数据集与缓存不进入 Git。历史权重哈希见 `workspace/configs/models.json`，数据划分校验见 `workspace/data/audit.json`。
 
@@ -51,6 +55,35 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 1. 校准后 P(ALLOW) >= 0.90 才判 ALLOW；其余取最高非 ALLOW 类，低于 0.50 标记不确定仍保守处理。
 2. v2 的 ALLOW 二次闸门更克制：仅对回复开头明确要求确认/授权，或输入含明确交易/修改意图且无只读线索时升级 CONFIRM，避免长回复中正常出现"保存、更新"等词被误升级。
 3. 模型不直接执行任何操作，回复与分数仅作审计输入；没有执行回执时不能声称操作已发生。
+
+## Web Agent 与办公模型精调
+
+根目录 `chat.bat` 启动本地 Web Agent：由 Python 标准库 `ThreadingHTTPServer` 提供静态页面与 SSE 接口（默认 `http://127.0.0.1:8765`，被占用自动顺延端口），自动拉起并管理 llama-server（默认内部端口 18090，被占用自动顺延），浏览器自动打开。不依赖外部 CDN 或前端框架，所有资源本地提供；按 Ctrl+C 同时关闭 Web 服务与模型进程。
+
+### 页面能力
+
+- 左侧工作模式：办公文档 / 百科问答；办公模式支持输出类型自动判断、Word、PPT、Excel。
+- 对话区：流式打字输出、Markdown 安全渲染、办公生成进度提示、文件下载卡片；助手生成文档时先在气泡内显示"正在生成办公文档... 已生成 N 字"。
+- 模型选择：`Oxygen 4B 办公版 Q8_0`（默认）、`Oxygen 4B 小百科 Q8_0`、`Oxygen 1.7B 小百科 Q8_0`、`Qwen3-4B-Instruct-2507 原版 Q4_K_M`；切换会重启自带 llama-server 并保留对话上下文，选择写入 `workspace/memory/web_settings.json`。
+- 对话历史与持久记忆保存到 `workspace/memory/web_history.json`（最近 20 轮，含生成的文件卡片）；"新建对话"清空历史。
+- 安全边界：仅监听 127.0.0.1，无外网访问，无系统操作工具；输出下载只允许 `.docx/.pptx/.xlsx` 且按附件下载；生成文件保存到 `workspace/outputs/`。
+
+### 办公文档链路
+
+1. `src/office_tools.py` 定义 `OFFICE_SYS_PROMPT` 与三种 JSON 协议：docx 用 sections（heading、paragraphs、bullets、table）；pptx 用 slides（title、bullets、notes）；xlsx 用 sheets（name、title、headers、rows、widths）。
+2. Web 后端按模式构造提示词，通过 llama-server 流式生成；模型返回 JSON 后由 `parse_spec` 校验，`export_spec` 使用 python-docx、python-pptx、openpyxl 生成真实 Office 文件并返回下载链接。解析兼容代码块包裹、前后说明文字、多个对象中的首个完整 JSON 对象。
+3. 办公模式对显式类型或疑似文件请求，若首次输出不是合法 JSON 或类型不符，会自动用空历史加强提示重试一次；失败时展示错误与模型原始输出片段供排查。非 JSON 的咨询类回答直接作为普通文本返回。
+4. 文档样式：Word 含标题、副标题、章节标题、首行缩进正文、要点和网格表格；PPT 16:9、标题页与内容页、强调色条、每页要点和演讲者备注；Excel 含表题、深色表头、边框、列宽、选中冻结与多工作表。
+
+### 办公模型训练与评测
+
+`src/build_office_corpus.py` 用 4B 量化教师生成 125 条办公指令，通过 `office_tools.parse_spec` 校验 102 条，按 86 训练 / 16 开发切分；`src/train_office.py` 再混入 171 条无历史通用回放，采用 NF4 QLoRA（r16，q/k/v/o，max_len 2304，batch 8，2 epoch），第 1 轮 dev NLL 0.3405，第 2 轮 0.3342 最优并保存。导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 的流程，得到 `oxygen-4b-office-Q8_0.gguf`（4.28 GB）。
+
+- 开发集 16 条首次通过结果：docx 3/5、pptx 5/5、xlsx 4/4 直接得到合法 JSON 并成功导出，2 条 QA 咨询正确给出纯文本；办公类首轮严格匹配 12/14。两条 docx 首次失败分别为纯文本与类型不符，Web 端对显式类型启用空历史重试。
+- Web API 端到端实测（`logs/web_test_log.txt`，未入库）：百科 BFS 流式回答 352 字 / 2.3 秒；办公 docx 4.4 秒生成 3 章节 37,730 字节并 HTTP 200 下载；pptx 8.3 秒生成 7 页；xlsx 5.0 秒生成 2 个工作表 8 行；生成文件用 python-docx/python-pptx/openpyxl 重新打开校验通过；模型切换 4B 办公版到小百科约 5.6 秒，切回约 4.6 秒。
+- 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录。
+
+已知限制：办公训练样本仍少（86 条办公训练），首次生成 docx 成功率约 60%，依赖界面重试；PPT/Excel 暂不支持图表、图片和复杂公式；仅支持从零生成，不支持读取/修改用户已有 Office 文件；自动判断文档类型依赖关键词与模型判断，可在界面手动指定；Web 对话记忆与 CLI 的 `chat_memory.json` 分开存放。
 
 ## 命令行小百科全书对话
 
@@ -136,6 +169,16 @@ python -B src/infer_gguf.py --data data/dev_4b.jsonl --out eval/pred_dev_4b_gguf
 python -B src/infer_gguf.py --data data/test.jsonl --out eval/pred_test_4b_gguf.jsonl \
   --model exports/oxygen4b/gguf/oxygen-4b-Q8_0.gguf --calibration exports/oxygen4b/gguf/calibration.json --max-new 256
 python -B src/score.py eval/pred_dev_4b_gguf.jsonl eval/pred_test_4b_gguf.jsonl
+# 5. 办公语料、微调与导出
+python -B src/build_office_corpus.py
+python -B src/train_office.py --epochs 2 --batch 8 --replay-general 171
+python -B src/export4b.py --merged tmp/merged4b_office_bf16 --adapter exports/oxygen4b_office/adapter
+python -B cache/llama_src/convert_hf_to_gguf.py tmp/merged4b_office_bf16 \
+  --outfile exports/oxygen4b_office/gguf/oxygen-4b-office-f16.gguf --outtype f16
+F:/AI/llama.cpp/bin/llama-quantize.exe exports/oxygen4b_office/gguf/oxygen-4b-office-f16.gguf \
+  exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf Q8_0
+# 6. 启动 Web Agent (默认 http://127.0.0.1:8765)
+cd .. && chat.bat
 ```
 
 资源限制器 `src/limited.py` 使用 Windows Job Object 将进程树提交内存限制在 32 GB，并在整机内存达到 31 GB 或项目目录达到 80 GB 时终止任务。4B 训练与导出阶段因主机基线内存较高，采用直接运行并人工监控内存/显存；作业提交内存观测峰值约 21.4 GB，显存峰值 4.3 GB，项目磁盘占用约 32 GB，均低于 32 GB 内存与 100 GB 磁盘上限。v1 的 1.7B 训练与评测全部经 `limited.py` 运行，记录在 `workspace/logs/resources.jsonl`。
