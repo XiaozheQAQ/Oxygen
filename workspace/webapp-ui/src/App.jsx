@@ -48,7 +48,7 @@ function Avatar2({ role }) {
   return (
     <Avatar
       sx={{
-        width: 34, height: 34, fontSize: 14, fontWeight: 700, flexShrink: 0,
+        width: 30, height: 30, fontSize: 12.5, fontWeight: 700, flexShrink: 0,
         bgcolor: role === 'user' ? 'primary.main' : '#e8f0fe',
         color: role === 'user' ? '#fff' : '#0b57d0',
       }}
@@ -696,36 +696,36 @@ export default function App() {
       <Drawer
         variant="permanent"
         sx={{
-          width: 264, flexShrink: 0,
-          '& .MuiDrawer-paper': { width: 264, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' },
+          width: 260, flexShrink: 0,
+          '& .MuiDrawer-paper': { width: 260, boxSizing: 'border-box', display: 'flex', flexDirection: 'column' },
         }}
       >
-        <Toolbar />
-        <Box sx={{ px: 2, pt: 1, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Avatar sx={{ bgcolor: 'primary.main', width: 40, height: 40, fontWeight: 800 }}>O</Avatar>
-          <Box>
-            <Typography variant="h6" sx={{ lineHeight: 1.2 }}>Oxygen</Typography>
-            <Typography variant="caption" color="text.secondary">你的本地 AI 助手</Typography>
+        <Toolbar sx={{ minHeight: 62 }} />
+        <Box sx={{ px: 2, pt: 1.25, display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Avatar sx={{ bgcolor: 'primary.main', width: 38, height: 38, fontSize: 17, fontWeight: 800 }}>O</Avatar>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h6" sx={{ lineHeight: 1.15, fontSize: 17 }}>Oxygen</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11.5 }}>你的本地 AI 助手</Typography>
           </Box>
         </Box>
 
-        <Box sx={{ px: 2, pt: 2 }}>
+        <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
           <Button
             fullWidth
             variant="contained"
             startIcon={<AddRoundedIcon />}
             onClick={resetConversation}
             disabled={busy}
-            sx={{ py: 0.95, borderRadius: '12px', fontSize: 14, boxShadow: '0 4px 12px rgba(11,87,208,.22)', '&:hover': { boxShadow: '0 6px 16px rgba(11,87,208,.28)' } }}
+            sx={{ py: 0.85, borderRadius: '12px', fontSize: 13.5, boxShadow: '0 4px 12px rgba(11,87,208,.22)', '&:hover': { boxShadow: '0 6px 16px rgba(11,87,208,.28)' } }}
           >
             新建对话
           </Button>
         </Box>
 
-        <Box sx={{ px: 2, pt: 2.5, pb: 0.5 }}>
-          <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1 }}>模型</Typography>
+        <Box sx={{ px: 2, pt: 1.75, pb: 0.25 }}>
+          <Typography variant="overline" color="text.secondary" sx={{ letterSpacing: 1, fontSize: 10.5, lineHeight: 1.2 }}>模型</Typography>
         </Box>
-        <List dense sx={{ px: 1, flex: 1, overflowY: 'auto', minHeight: 0 }}>
+        <List dense sx={{ px: 1, pb: 0.5, flex: 1, overflowY: 'auto', minHeight: 0 }}>
           {models.length === 0 && (
             <ListItem><Typography variant="caption" color="text.secondary">没有可用模型</Typography></ListItem>
           )}
@@ -735,7 +735,7 @@ export default function App() {
               selected={m.key === current}
               onClick={() => selectModel(m.key)}
               sx={{
-                borderRadius: '10px', mb: 0.5, py: 0.8, px: 1.2, alignItems: 'center',
+                borderRadius: '10px', mb: 0.25, py: 0.65, px: 1.1, alignItems: 'center',
                 '&.Mui-selected': { bgcolor: '#e3edff' },
                 '&.Mui-selected:hover': { bgcolor: '#dbe8ff' },
               }}
@@ -763,10 +763,10 @@ export default function App() {
         </List>
 
         <Divider sx={{ mx: 2 }} />
-        <Box sx={{ px: 2, py: 1.5 }}>
+        <Box sx={{ px: 2, py: 1.25 }}>
           <Stack direction="row" spacing={1} alignItems="center">
             <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: statusColor(status.kind), flexShrink: 0 }} />
-            <Typography variant="caption" color="text.secondary" noWrap>{status.text}</Typography>
+            <Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: 11.5 }}>{status.text}</Typography>
           </Stack>
           <Button
             fullWidth
@@ -775,7 +775,7 @@ export default function App() {
             startIcon={<DeleteSweepRoundedIcon />}
             onClick={resetConversation}
             disabled={busy}
-            sx={{ mt: 1, justifyContent: 'flex-start', color: 'text.secondary', px: 1 }}
+            sx={{ mt: 0.75, justifyContent: 'flex-start', color: 'text.secondary', px: 1, fontSize: 12 }}
           >
             清空对话与记忆
           </Button>
@@ -785,12 +785,12 @@ export default function App() {
       {/* ============ Main ============ */}
       <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
         <AppBar position="static">
-          <Toolbar sx={{ gap: 1 }}>
+          <Toolbar sx={{ gap: 1, minHeight: 62, px: { xs: 2, md: 2.5 } }}>
             <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-              <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700 }}>
+              <Typography variant="subtitle1" noWrap sx={{ fontWeight: 700, fontSize: 15.5, lineHeight: 1.25 }}>
                 {isWork ? '本地文件' : 'Oxygen 智能助手'}
               </Typography>
-              <Typography variant="caption" color="text.secondary" noWrap>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ fontSize: 11.5, lineHeight: 1.3, display: 'block' }}>
                 {isWork ? '查看、编辑和保存本地工作目录中的文本文件' : '办公、联网搜索、编程与知识问答，一句话完成'}
               </Typography>
             </Box>
@@ -816,14 +816,14 @@ export default function App() {
         {!isWork ? (
           <>
             {/* ---- chat scroll area ---- */}
-            <Box ref={chatScrollRef} sx={{ flex: 1, overflowY: 'auto', px: { xs: 1.5, md: 3 }, py: 2 }}>
+            <Box ref={chatScrollRef} sx={{ flex: 1, overflowY: 'auto', px: { xs: 1.5, md: 2.5 }, py: { xs: 1.5, md: 2 } }}>
               <Box sx={{ maxWidth: 880, mx: 'auto' }}>
                 {!hasHistory && (
                   <Fade in>
-                    <Stack alignItems="center" sx={{ pt: { xs: 4, md: 8 }, textAlign: 'center' }}>
+                    <Stack alignItems="center" sx={{ pt: { xs: 4, md: 7 }, textAlign: 'center' }}>
                       <Avatar sx={{ width: 56, height: 56, bgcolor: 'primary.main', fontSize: 26, fontWeight: 800, mb: 2, boxShadow: '0 8px 22px rgba(11,87,208,.28)' }}>O</Avatar>
                       <Typography variant="h5" sx={{ mb: 0.75, fontSize: 22 }}>今天想让我帮你做什么？</Typography>
-                      <Typography color="text.secondary" sx={{ mb: 3.5, maxWidth: 520, fontSize: 14 }}>
+                      <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 520, fontSize: 13.5 }}>
                         写文档、做表格、生成网页或游戏、联网查资料、看懂图片文字或语音提问，直接说需求就好。
                       </Typography>
                       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, width: '100%', maxWidth: 780 }}>
@@ -848,19 +848,19 @@ export default function App() {
                   </Fade>
                 )}
 
-                <Stack spacing={2.5} sx={{ pt: 1 }}>
+                <Stack spacing={2} sx={{ pt: 0.5 }}>
                   {msgs.map((m) => <MessageRow key={m.id || (m.role + Math.random())} m={m} speakingId={speakingId} onSpeak={toggleSpeak} onBubbleClick={onBubbleClick} scrollRef={chatScrollRef} scheduleScroll={scheduleScroll} />)}
                 </Stack>
               </Box>
             </Box>
 
             {/* ---- composer ---- */}
-            <Box ref={composerWrapRef} sx={{ px: { xs: 1.5, md: 3 }, pb: 1.5, pt: 0.5 }} onDragOver={onDragOver} onDrop={onDrop}>
+            <Box ref={composerWrapRef} sx={{ px: { xs: 1.5, md: 2.5 }, pb: { xs: 1.25, md: 1.5 }, pt: 0.5 }} onDragOver={onDragOver} onDrop={onDrop}>
               <Box sx={{ maxWidth: 880, mx: 'auto' }}>
                 <Collapse in={atts.length > 0}>
-                  <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap' }}>
+                  <Stack direction="row" spacing={0.75} sx={{ mb: 0.75, flexWrap: 'wrap' }}>
                     {atts.map((a) => (
-                      <Box key={a.key} sx={{ position: 'relative', width: 86, height: 86, borderRadius: '12px', overflow: 'hidden', border: '1px solid #e3e8f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(16,24,40,.07)' }}>
+                      <Box key={a.key} sx={{ position: 'relative', width: 80, height: 80, borderRadius: '10px', overflow: 'hidden', border: '1px solid #e3e8f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(16,24,40,.07)' }}>
                         <img src={a.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: a.status === 'error' ? 0.4 : 1 }} />
                         {a.status === 'analyzing' && (
                           <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(255,255,255,.55)' }}>
@@ -888,7 +888,7 @@ export default function App() {
                   </Stack>
                 </Collapse>
 
-                <Box sx={{ bgcolor: '#fff', borderRadius: '18px', border: '1px solid #dfe5ef', boxShadow: '0 4px 18px rgba(16,36,80,.08)', px: 1.25, py: 0.75 }}>
+                <Box sx={{ bgcolor: '#fff', borderRadius: '16px', border: '1px solid #dfe5ef', boxShadow: '0 3px 14px rgba(16,36,80,.07)', px: 1, py: 0.5 }}>
                   <TextField
                     fullWidth
                     multiline
@@ -901,38 +901,38 @@ export default function App() {
                     onPaste={onPaste}
                     placeholder="描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结..."
                     variant="standard"
-                    sx={{ px: 1.25, '& .MuiInput-underline:before, & .MuiInput-underline:after': { display: 'none' }, '& .MuiInputBase-input': { fontSize: 14.5, py: 0.9, lineHeight: 1.6 } }}
+                    sx={{ px: 0.75, '& .MuiInput-underline:before, & .MuiInput-underline:after': { display: 'none' }, '& .MuiInputBase-input': { fontSize: 14.5, py: 0.7, lineHeight: 1.55 } }}
                   />
-                  <Stack direction="row" alignItems="center" spacing={0.25} sx={{ mt: 0.1, minHeight: 36 }}>
+                  <Stack direction="row" alignItems="center" spacing={0.25} sx={{ mt: 0, minHeight: 32 }}>
                     <Tooltip title="上传图片（支持粘贴 / 拖拽）">
                       <span>
-                        <IconButton component="span" onClick={() => fileInputRef.current && fileInputRef.current.click()} sx={{ width: 34, height: 34, color: 'text.secondary' }}>
-                          <ImageOutlinedIcon sx={{ fontSize: 19 }} />
+                        <IconButton component="span" onClick={() => fileInputRef.current && fileInputRef.current.click()} sx={{ width: 32, height: 32, color: 'text.secondary' }}>
+                          <ImageOutlinedIcon sx={{ fontSize: 18 }} />
                         </IconButton>
                       </span>
                     </Tooltip>
                     <Tooltip title={listening ? '点击停止语音输入' : '语音输入'}>
                       <IconButton
                         onClick={toggleMic}
-                        sx={listening ? { width: 34, height: 34, color: '#c5221f', bgcolor: '#fde7e9', animation: 'micPulse 1s ease-in-out infinite' } : { width: 34, height: 34, color: 'text.secondary' }}
+                        sx={listening ? { width: 32, height: 32, color: '#c5221f', bgcolor: '#fde7e9', animation: 'micPulse 1s ease-in-out infinite' } : { width: 32, height: 32, color: 'text.secondary' }}
                       >
-                        <MicIcon sx={{ fontSize: 19 }} />
+                        <MicIcon sx={{ fontSize: 18 }} />
                       </IconButton>
                     </Tooltip>
-                    <Typography variant="caption" sx={{ flex: 1, pl: 0.75, fontSize: 11.5, color: '#7c8aa0', display: { xs: 'none', md: 'block' } }}>
+                    <Typography variant="caption" sx={{ flex: 1, pl: 0.75, fontSize: 11, color: '#7c8aa0', display: { xs: 'none', md: 'block' } }}>
                       Enter 发送 · Shift+Enter 换行 · 可粘贴/拖拽图片识别 · 麦克风语音输入
                     </Typography>
                     <IconButton
                       onClick={() => void sendMessage()}
                       disabled={busy}
                       sx={{
-                        bgcolor: 'primary.main', color: '#fff', width: 38, height: 38, borderRadius: '11px',
-                        boxShadow: '0 4px 12px rgba(11,87,208,.28)',
+                        bgcolor: 'primary.main', color: '#fff', width: 34, height: 34, borderRadius: '10px',
+                        boxShadow: '0 3px 10px rgba(11,87,208,.25)',
                         '&:hover': { bgcolor: '#0946ab' },
                         '&.Mui-disabled': { bgcolor: '#c9d7f2', color: '#fff' },
                       }}
                     >
-                      <SendRoundedIcon sx={{ fontSize: 19 }} />
+                      <SendRoundedIcon sx={{ fontSize: 18 }} />
                     </IconButton>
                   </Stack>
                 </Box>
@@ -949,8 +949,8 @@ export default function App() {
           </>
         ) : (
           /* ============ Work panel ============ */
-          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: { xs: 1.5, md: 2.5 }, gap: 1.5, overflowY: 'auto' }}>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} alignItems={{ md: 'center' }}>
+          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: { xs: 1.5, md: 2 }, gap: 1.25, overflowY: 'auto' }}>
+            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.25} alignItems={{ md: 'center' }}>
               <TextField
                 size="small"
                 label="工作目录"
@@ -970,8 +970,8 @@ export default function App() {
                 ? '默认工作目录是项目内的 workspace/work. 只提供列目录, 读取, 新建和覆盖保存; 不提供删除, 重命名或递归操作.'
                 : '当前目录在项目外: 可以读取和列目录; 写入或覆盖需要确认, 覆盖前自动生成 .bak 备份. 不提供删除.'}
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '300px 1fr' }, gap: 1.5, flex: 1, minHeight: 320 }}>
-              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', overflowY: 'auto', p: 1 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '300px 1fr' }, gap: 1.25, flex: 1, minHeight: 320 }}>
+              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', overflowY: 'auto', p: 0.75 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ px: 1, fontFamily: 'ui-monospace, Consolas, monospace' }}>
                   /{workPath && workPath !== '.' ? workPath : ''}
                 </Typography>
@@ -1007,7 +1007,7 @@ export default function App() {
                 </List>
               </Box>
               <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-                <Stack direction="row" alignItems="center" sx={{ px: 2, py: 1, borderBottom: '1px solid #e3e8f0', gap: 1 }}>
+                <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 0.75, borderBottom: '1px solid #e3e8f0', gap: 1 }}>
                   <Typography variant="subtitle2" noWrap sx={{ flex: 1 }}>
                     {editorPath ? editorPath + ' · ' + fmtSize(editorSize) : '未打开文件'}
                   </Typography>
@@ -1033,9 +1033,9 @@ export default function App() {
                   onChange={(e) => { setEditorValue(e.target.value); setEditorDirty(true); setEditorStatus({ text: '未保存的修改.', kind: '' }); }}
                   placeholder="选择左侧文件查看内容, 或新建文件后在这里编辑."
                   inputProps={{ spellCheck: false }}
-                  sx={{ flex: 1, '& .MuiOutlinedInput-root': { height: '100%', alignItems: 'stretch' }, '& .MuiOutlinedInput-input': { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 13, height: '100% !important', overflowY: 'auto' } }}
+                  sx={{ flex: 1, '& .MuiOutlinedInput-root': { height: '100%', alignItems: 'stretch' }, '& .MuiOutlinedInput-input': { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 13, height: '100% !important', overflowY: 'auto', padding: '12px 14px' } }}
                 />
-                <Typography variant="caption" sx={{ px: 2, py: 0.8, borderTop: '1px solid #e3e8f0', color: editorStatus.kind === 'err' ? 'error.main' : editorStatus.kind === 'ok' ? 'success.main' : 'text.secondary' }}>
+                <Typography variant="caption" sx={{ px: 1.5, py: 0.6, borderTop: '1px solid #e3e8f0', fontSize: 11.5, color: editorStatus.kind === 'err' ? 'error.main' : editorStatus.kind === 'ok' ? 'success.main' : 'text.secondary' }}>
                   {editorStatus.text}
                 </Typography>
               </Box>
@@ -1054,7 +1054,7 @@ export default function App() {
         <Alert
           variant="filled"
           severity={toastState && toastState.text && (toastState.text.indexOf('失败') >= 0 || toastState.text.indexOf('错误') >= 0) ? 'error' : 'info'}
-          sx={{ borderRadius: 3 }}
+          sx={{ borderRadius: '10px' }}
         >
           {toastState ? toastState.text : ''}
         </Alert>
@@ -1082,6 +1082,7 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
   const meta = !streaming && m.meta ? m.meta : '';
   const speakId = m.id;
   const isSpeaking = speakingId === speakId;
+  const hasAtt = isUser && !!(m.attachments && m.attachments.length);
 
   useEffect(() => {
     // After final render of a finished message, keep view pinned to bottom.
@@ -1089,12 +1090,12 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
   }, [m.text, m.files, m.sources, streaming, scheduleScroll]);
 
   return (
-    <Stack direction="row" spacing={1.25} sx={{ alignItems: 'flex-start', flexDirection: isUser ? 'row-reverse' : 'row' }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', flexDirection: isUser ? 'row-reverse' : 'row' }}>
       <Avatar2 role={m.role} />
-      <Box sx={{ maxWidth: { xs: '88%', md: '76%' }, minWidth: 0 }}>
+      <Box sx={{ maxWidth: { xs: '90%', md: '74%' }, minWidth: 0 }}>
         <Box
           sx={{
-            px: 1.75, py: 1.1,
+            px: hasAtt ? '8px' : 1.6, py: hasAtt ? '8px' : 1.0,
             borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
             bgcolor: isUser ? 'primary.main' : m.isError ? '#fdecea' : '#ffffff',
             color: isUser ? '#fff' : 'text.primary',
@@ -1109,10 +1110,10 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
                   className="md-attachments"
                   onClick={onBubbleClick}
                   dangerouslySetInnerHTML={{ __html: attachmentsHTML(m.attachments) }}
-                  sx={{ mb: m.content ? 1 : 0 }}
+                  sx={{ mb: m.content ? '6px' : 0 }}
                 />
               )}
-              <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 15, lineHeight: 1.65 }}>
+              <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: 14.5, lineHeight: 1.6, px: hasAtt ? '4px' : 0, pb: hasAtt ? '2px' : 0 }}>
                 {m.content}
               </Typography>
             </>
@@ -1125,10 +1126,10 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
             <MarkdownHtml text={m.text} live={streaming} onBubbleClick={onBubbleClick} />
           )}
           {!streaming && m.files && m.files.length > 0 && (
-            <Box onClick={onBubbleClick} dangerouslySetInnerHTML={{ __html: fileCardsHTML(m.files) }} sx={{ mt: 1.2 }} />
+            <Box onClick={onBubbleClick} dangerouslySetInnerHTML={{ __html: fileCardsHTML(m.files) }} sx={{ mt: 1 }} />
           )}
           {!streaming && m.sources && m.sources.length > 0 && (
-            <Box onClick={onBubbleClick} dangerouslySetInnerHTML={{ __html: sourcesHTML(m.sources) }} sx={{ mt: 1.2 }} />
+            <Box onClick={onBubbleClick} dangerouslySetInnerHTML={{ __html: sourcesHTML(m.sources) }} sx={{ mt: 1 }} />
           )}
           {!streaming && m.rawSnippet && (
             <details className="md-raw">
@@ -1137,7 +1138,7 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
             </details>
           )}
           {!streaming && m.text && !isUser && (
-            <Box sx={{ mt: 1.2, display: 'flex', gap: 1 }}>
+            <Box sx={{ mt: 1, display: 'flex', gap: 1 }}>
               <Button
                 size="small"
                 variant="outlined"
@@ -1151,7 +1152,7 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
           )}
         </Box>
         {meta && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5, px: 1 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.4, px: 0.75, fontSize: 11 }}>
             {meta}
           </Typography>
         )}
