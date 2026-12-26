@@ -326,7 +326,7 @@ def is_file_request(message, office_type):
     hint = office_type_hint(msg)
     if hint == "auto":
         return False
-    if re.search(r"帮我|请|麻烦|给我|做|制作|生成|创建|写|设计|实现|开发|整理|输出|导出|准备|列一|来一个|来个|弄一个", msg):
+    if re.search(r"帮我|请|麻烦|给我|做|制作|生成|创建|新建|写|设计|实现|开发|整理|输出|导出|准备|列一|来一个|来个|弄一个|建一个|建个", msg):
         return True
     return False
 
@@ -334,6 +334,14 @@ def is_file_request(message, office_type):
 FILE_CAPABILITY_RE = re.compile(
     r"^(?:请问)?(?:你)?(?:能|可以|会|支持)(?:帮我)?(?:不能)?(?:改|修改|编辑|读写|操作|访问)(?:本地|我的|电脑上的)?文件(?:吗|么|嘛)?[?？]?$"
 )
+
+
+def wants_workspace_file(message):
+    """Detect requests to create a file inside the local workspace/work directory."""
+    msg = str(message or "")
+    if not re.search(r"工作区|工作目录|workspace|work目录|work文件夹|本地文件夹|本地目录", msg, re.I):
+        return False
+    return bool(re.search(r"新建|创建|写|做|生成|保存|放到|放在|存到|建一个|建个|添加", msg))
 
 
 def route_chat_mode(message):
@@ -345,6 +353,8 @@ def route_chat_mode(message):
     if re.match(r"^(?:请|帮我|麻烦|给我)?\s*(?:搜索|搜一下|查一下|查查|联网|上网查)", msg):
         return "search"
     if wants_previous_file(msg):
+        return "office"
+    if wants_workspace_file(msg):
         return "office"
     has_file_word = re.search(r"html|网页|页面|文件|文档|表格|ppt|excel|word|zip|压缩包|资料包", low, flags=re.I)
     if (re.search(r"\b(?:python|javascript|typescript|java|c\+\+|golang|rust|sql|react|vue|node)", low)
@@ -379,7 +389,7 @@ def wants_previous_file(message):
             return True
     if re.search(r"(?:文件|脚本|源码|代码).{0,6}(?:给我|发我|发一下|发过来|导出|下载|打包)", msg):
         return True
-    obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip|代码|脚本)"
+    obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip|代码|脚本|卡片|文件卡片|下载卡片|下载链接|链接)"
     ask = r"(?:呢|在哪里?|在哪|给我|发我|发一下|打开|下载|看看|看一下|怎么下载|怎么打开|再发|来一份|给我看看)"
     if re.fullmatch(rf"(?:那|这个|那个|刚才的?|之前的?|上面的?|直接)?(?:把)?{obj}{ask}{tail}", msg):
         return True
@@ -387,9 +397,10 @@ def wants_previous_file(message):
                 re.search(r"在哪|下载|打开|给我|发我|看看|呢|文件", msg))
 
 
-def last_artifact_files(history):
-    """Return the newest still-existing generated files from conversation history."""
-    root = OUTPUT_DIR.resolve()
+def last_artifact_files(history, work_root=None):
+    """Return the newest still-existing generated files from outputs or the work root."""
+    out_root = OUTPUT_DIR.resolve()
+    work_root_p = Path(work_root).resolve() if work_root else None
     for msg in reversed(history or []):
         if msg.get("role") != "assistant" or not msg.get("files"):
             continue
@@ -401,13 +412,24 @@ def last_artifact_files(history):
             name = Path(raw_name).name
             if not name or raw_name != name or "/" in raw_name or "\\" in raw_name or ".." in raw_name:
                 continue
-            path = (root / name).resolve()
-            if path.parent != root or not path.is_file():
+            out_cand = (out_root, "/outputs/" + urllib.parse.quote(name))
+            work_cand = ((work_root_p, "/api/work/download?path=" + urllib.parse.quote(name))
+                         if work_root_p else None)
+            prefer_work = str(f.get("url") or "").startswith("/api/work/download")
+            candidates = [work_cand, out_cand] if prefer_work and work_cand else [out_cand] + ([work_cand] if work_cand else [])
+            found = None
+            for root, url in candidates:
+                path = (root / name).resolve()
+                if path.parent == root and path.is_file():
+                    found = (path, url)
+                    break
+            if not found:
                 continue
+            path, url = found
             item = dict(f)
             item["name"] = name
             item["size"] = path.stat().st_size
-            item["url"] = "/outputs/" + urllib.parse.quote(name)
+            item["url"] = url
             files.append(item)
         if files:
             return files
@@ -1007,10 +1029,38 @@ class AppState:
                           stats=dict(model=self.entry["name"], mode="encyclopedia", prompt_tokens=0,
                                      chars=len(reply))))
 
+    def _write_spec_to_workspace(self, spec, message=""):
+        typ = spec.get("type")
+        if typ == "html":
+            content = OT._html_document(spec.get("title", ""), spec.get("html", ""))
+        elif typ == "md":
+            content = spec.get("content", "")
+        else:
+            raise ValueError("该文件类型不支持直接写入工作区")
+        base = Path(spec.get("filename") or ("index.html" if typ == "html" else "note.md")).name
+        stem = Path(base).stem
+        # The model sometimes echoes the user prompt as the filename; prefer a clean default.
+        if message and (stem in message or len(stem) < 2):
+            base = ("index.html" if typ == "html" else "note.md")
+        rel = base
+        target = (self.work_root / rel).resolve()
+        if target.exists():
+            stem, suffix = Path(rel).stem, Path(rel).suffix
+            for i in range(1, 1000):
+                cand = f"{stem}_{i}{suffix}"
+                if not (self.work_root / cand).exists():
+                    rel = cand
+                    break
+        info = self.work_write(rel, content, overwrite=False, confirm=True)
+        return dict(name=Path(info["path"]).name,
+                    url="/api/work/download?path=" + urllib.parse.quote(info["path"]),
+                    type=typ, size=info["size"],
+                    title=spec.get("title") or Path(info["path"]).stem, path=info["path"])
+
     def _chat_office(self, message, office_type, emit):
         explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
         if wants_previous_file(message):
-            files = last_artifact_files(self.history)
+            files = last_artifact_files(self.history, self.work_root)
             if not files:
                 files = code_artifact_from_history(self.history)
             if files:
@@ -1179,6 +1229,26 @@ class AppState:
                     emit("status", dict(text="已切换到内置验证版贪吃蛇引擎...", progress=False))
                     spec["html"] = WT.snake_game_html(spec.get("title") or html_title_from_message(message))
                     game_fallback = True
+            if wants_workspace_file(message) and spec.get("type") in ("html", "md"):
+                try:
+                    wmeta = self._write_spec_to_workspace(spec, message)
+                except Exception as exc:
+                    msg = "抱歉, 工作区文件写入失败: " + str(exc)[:160]
+                    emit("delta", dict(text=msg))
+                    self._append_turn(message, msg, kind="error")
+                    emit("done", dict(message=dict(role="assistant", content=msg, kind="error"), stats=dict(chars=len(msg))))
+                    return
+                label = "网页" if spec.get("type") == "html" else "Markdown 文档"
+                summary = f"已在工作区创建{label}文件 {wmeta['path']}，点击下方卡片即可下载，或点击右上角文件夹在本地文件面板中打开编辑。"
+                files = [wmeta]
+                emit("delta", dict(text=summary))
+                self._append_turn(message, summary, files=files, kind="office")
+                emit("done", dict(message=dict(role="assistant", content=summary, files=files, kind="office"),
+                                  stats=dict(model=self.entry["name"], mode="office", prompt_tokens=n,
+                                             file_type=wmeta["type"], chars=len(raw),
+                                             recovered_from_code=recovered_from_code,
+                                             game_fallback=game_fallback, workspace_file=True)))
+                return
             try:
                 meta = OT.export_spec(spec, outdir=OUTPUT_DIR)
             except Exception as exc:

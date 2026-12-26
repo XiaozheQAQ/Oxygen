@@ -15,8 +15,16 @@ import webapp as W
 class FollowupTests(unittest.TestCase):
     def test_followup_phrases_reuse_previous_file(self):
         for text in ("游戏呢)", "游戏呢", "文件呢？", "在哪下载", "刚才那个文件给我",
-                     "直接给我文件", "把刚才的代码发我", "导出成文件", "给我文件"):
+                     "直接给我文件", "把刚才的代码发我", "导出成文件", "给我文件",
+                     "卡片呢", "文件卡片呢"):
             self.assertTrue(W.wants_previous_file(text), text)
+
+    def test_workspace_file_requests(self):
+        self.assertTrue(W.wants_workspace_file("在工作区里新建一个网页"))
+        self.assertTrue(W.wants_workspace_file("在本地文件夹新建一个页面"))
+        self.assertTrue(W.wants_workspace_file("把说明文档保存到工作目录"))
+        self.assertFalse(W.wants_workspace_file("新建一个网页"))
+        self.assertFalse(W.wants_workspace_file("工作区是什么意思"))
 
     def test_new_requests_are_not_treated_as_followups(self):
         for text in ("写一个贪吃蛇游戏", "游戏行业分析报告怎么写", "帮我做一个新的游戏",
@@ -36,6 +44,9 @@ class FollowupTests(unittest.TestCase):
             "游戏呢)": "office",
             "直接给我文件": "office",
             "把刚才的代码发我": "office",
+            "在工作区里新建一个网页": "office",
+            "卡片呢": "office",
+            "文件卡片呢": "office",
         }
         for text, expected in cases.items():
             self.assertEqual(W.route_chat_mode(text), expected, text)
@@ -102,6 +113,22 @@ class FollowupTests(unittest.TestCase):
             self.assertEqual(files[0]["title"], "演示")
             self.assertEqual(files[0]["url"], "/outputs/demo.html")
             self.assertGreater(files[0]["size"], 1)
+
+    def test_last_artifact_files_searches_work_root(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_root = Path(tmp) / "out"
+            work_root = Path(tmp) / "work"
+            out_root.mkdir(); work_root.mkdir()
+            (work_root / "index.html").write_text("<html>hi</html>", encoding="utf8")
+            history = [dict(role="assistant", content="made", files=[
+                dict(name="index.html", type="html", title="我的网页",
+                     url="/api/work/download?path=index.html"),
+            ])]
+            with mock.patch.object(W, "OUTPUT_DIR", out_root):
+                files = W.last_artifact_files(history, work_root)
+            self.assertEqual(len(files), 1)
+            self.assertEqual(files[0]["url"], "/api/work/download?path=index.html")
+            self.assertGreater(files[0]["size"], 0)
 
     def test_code_artifact_from_history(self):
         with tempfile.TemporaryDirectory() as tmp:
