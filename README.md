@@ -88,6 +88,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 - 编码增强：统一入口识别代码任务后自动进入编码流程；自动识别 Layui、Bootstrap、Vue、ECharts、jQuery、Element Plus、Font Awesome、Tailwind 等库，通过 jsDelivr API 解析最新版本并 HEAD 校验官方 CDN 链接；检索相关文档摘要注入提示词；生成的 HTML 代码块自动补入缺失的已核验 CDN 标签；对 Python、JavaScript、HTML 内联脚本和 JSON 做语法检查，发现问题时自动二次修复并替换输出。编码生成上限提升到最多 3200 tokens。
 - 游戏质量保障：生成 HTML 游戏时自动校验画布、主循环、键盘控制、食物、得分、结束与重开等要素，缺失项触发针对性修复重试；贪吃蛇请求重试后仍不完整时，自动切换到内置验证版贪吃蛇引擎（Canvas、方向键/WASD、计分与最高分、暂停、游戏结束与重开），保证可玩。
 - 办公 HTML：用户要求 CDN 时同样解析并强制注入已核验 CDN 标签；HTML 导出保留交互脚本、事件属性和 CDN，确保贪吃蛇等游戏可直接运行。
+- 代码文件下载：代码模式回复后，用户说“直接给我文件 / 把刚才的代码发我 / 导出成文件”会把最近一次 Markdown 代码块按语言保存为 `.py/.js/.ts/.html/.css/.json/.sql/.sh` 等文件到 `workspace/outputs/`，消息下方显示代码文件卡片并可直接下载；`/outputs/` 下载路由已扩展支持这些代码文件类型。询问“能改文件吗”时会明确说明：对话可生成文件下载，右上角文件夹进入的本地文件面板可读取/编辑/保存 `workspace/work` 文本文件并自动备份。
 
 ### 多模态增强（图片识别 + 语音交互）
 

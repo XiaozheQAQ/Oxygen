@@ -88,6 +88,7 @@ body { margin: 0; }
   font-size: 10px; font-weight: 800; color: #fff; background: #0b57d0; letter-spacing: .3px;
 }
 .file-icon.html { background: #e8710a; }
+.file-icon.code { background: #0f766e; }
 .file-icon.zip { background: #5f6368; }
 .file-icon.md { background: #1e8e3e; }
 .file-info { min-width: 0; display: flex; flex-direction: column; }

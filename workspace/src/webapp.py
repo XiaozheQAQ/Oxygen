@@ -12,6 +12,7 @@ No external network access, no tools beyond local model inference and document
 creation requested by the user.
 """
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -330,6 +331,11 @@ def is_file_request(message, office_type):
     return False
 
 
+FILE_CAPABILITY_RE = re.compile(
+    r"^(?:请问)?(?:你)?(?:能|可以|会|支持)(?:帮我)?(?:不能)?(?:改|修改|编辑|读写|操作|访问)(?:本地|我的|电脑上的)?文件(?:吗|么|嘛)?[?？]?$"
+)
+
+
 def route_chat_mode(message):
     """Unified C-end router: one chat box, automatic capability selection."""
     msg = str(message or "").strip()
@@ -360,19 +366,25 @@ def route_chat_mode(message):
 
 
 def wants_previous_file(message):
-    """Detect short follow-ups such as '游戏呢)' that refer to the last artifact."""
+    """Detect short follow-ups such as '游戏呢)' or '直接给我文件'."""
     msg = re.sub(r"\s+", "", str(message or "")).lower()
-    if not msg or len(msg) > 32:
+    if not msg or len(msg) > 40:
         return False
     tail = r"[?？!！。.()（）~～]*"
     if re.fullmatch(rf"(?:下载|打开|给我|发我|发一下|给我看看|怎么下载|怎么打开|在哪里?下载|在哪里?打开|在哪里?看){tail}", msg):
         return True
-    obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip)"
-    ask = r"(?:呢|在哪里?|在哪|给我|发我|发一下|打开|下载|看看|看一下|怎么下载|怎么打开|再发|来一份|给我看看)"
-    if re.fullmatch(rf"(?:那|这个|那个|刚才的?|之前的?|上面的?)?{obj}{ask}{tail}", msg):
+    # "直接给我文件" / "把刚才的代码发我" / "导出成文件" / "打包成文件"
+    if re.search(r"(?:给我|发我|发一下|发过来|发出来|导出|下载|打包|转成|保存成|存成|生成|变成|弄成).{0,8}(?:文件|脚本|源码|代码文件|下载链接)", msg):
+        if not re.search(r"写|做|生成.*(?:网页|游戏|文档|表格|ppt|excel|word|zip)", msg) or re.search(r"刚才|之前|上面|直接|把|这个|那个|代码|脚本|文件", msg):
+            return True
+    if re.search(r"(?:文件|脚本|源码|代码).{0,6}(?:给我|发我|发一下|发过来|导出|下载|打包)", msg):
         return True
-    return bool(re.search(r"(?:刚才|之前|上面|刚刚)", msg) and re.search(obj, msg) and
-                re.search(r"在哪|下载|打开|给我|发我|看看|呢", msg))
+    obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip|代码|脚本)"
+    ask = r"(?:呢|在哪里?|在哪|给我|发我|发一下|打开|下载|看看|看一下|怎么下载|怎么打开|再发|来一份|给我看看)"
+    if re.fullmatch(rf"(?:那|这个|那个|刚才的?|之前的?|上面的?|直接)?(?:把)?{obj}{ask}{tail}", msg):
+        return True
+    return bool(re.search(r"(?:刚才|之前|上面|刚刚|直接)", msg) and re.search(obj, msg) and
+                re.search(r"在哪|下载|打开|给我|发我|看看|呢|文件", msg))
 
 
 def last_artifact_files(history):
@@ -399,6 +411,48 @@ def last_artifact_files(history):
             files.append(item)
         if files:
             return files
+    return []
+
+
+CODE_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)[ \t]*\r?\n([\s\S]*?)```")
+CODE_EXT_BY_LANG = {
+    "python": "py", "py": "py", "javascript": "js", "js": "js", "typescript": "ts", "ts": "ts",
+    "html": "html", "css": "css", "json": "json", "sql": "sql", "bash": "sh", "sh": "sh",
+    "shell": "sh", "c": "c", "cpp": "cpp", "c++": "cpp", "java": "java", "go": "go",
+    "rust": "rs", "rs": "rs", "markdown": "md", "md": "md", "yaml": "yaml", "yml": "yaml",
+    "xml": "xml",
+}
+CODE_LABELS = {"py": "Python", "js": "JavaScript", "ts": "TypeScript", "html": "HTML", "css": "CSS",
+               "json": "JSON", "sql": "SQL", "sh": "Shell", "c": "C", "cpp": "C++", "java": "Java",
+               "go": "Go", "rs": "Rust", "md": "Markdown", "yaml": "YAML", "xml": "XML", "txt": "文本"}
+
+
+def code_artifact_from_history(history):
+    """Turn the latest fenced code block in chat history into a downloadable file."""
+    for msg in reversed(history or []):
+        if msg.get("role") != "assistant":
+            continue
+        content = str(msg.get("content") or "")
+        blocks = CODE_FENCE_RE.findall(content)
+        if not blocks:
+            continue
+        lang, code = blocks[-1]
+        lang = (lang or "").strip().lower()
+        code = code.strip("\n")
+        if not code.strip():
+            continue
+        ext = CODE_EXT_BY_LANG.get(lang, "txt")
+        digest = hashlib.sha1((lang + ":" + code).encode("utf8")).hexdigest()[:8]
+        name = f"oxygen_{ext}_{digest}.{ext}"
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        path = (OUTPUT_DIR / name).resolve()
+        if path.parent != OUTPUT_DIR.resolve():
+            continue
+        if not path.exists():
+            path.write_text(code + ("" if code.endswith("\n") else "\n"), encoding="utf8")
+        label = CODE_LABELS.get(ext, ext.upper())
+        return [dict(name=name, url="/outputs/" + urllib.parse.quote(name), type=ext,
+                     size=path.stat().st_size, title=label + " 代码")]
     return []
 
 
@@ -732,7 +786,9 @@ class AppState:
                 raise RuntimeError("模型服务尚未就绪: " + (self.last_error or "启动失败"))
             self.busy = True
             try:
-                if mode == "office":
+                if mode == "encyclopedia" and FILE_CAPABILITY_RE.match(raw_message or message):
+                    self._chat_capability(message, emit)
+                elif mode == "office":
                     self._chat_office(message, office_type, emit)
                 elif mode == "code":
                     self._chat_code(message, emit)
@@ -936,14 +992,31 @@ class AppState:
                                      chars=len(reply), checked=check.get("checked", []),
                                      repaired=repaired, issues=check.get("issues", []))))
 
+    def _chat_capability(self, message, emit):
+        reply = (
+            "可以，分两种方式：\n"
+            "1. 对话中生成文件：文档、表格、PPT、网页、压缩包或代码文件都可以生成，点击消息下方的文件卡片即可下载；"
+            "如果上一轮是代码，直接说“直接给我文件”即可保存为 .py、.js 等文件。\n"
+            "2. 修改本地文件：点击右上角文件夹按钮进入本地文件面板，可以读取、编辑、新建和保存 workspace/work 下的文本文件"
+            "（覆盖前会自动生成 .bak 备份），不提供删除或任意路径操作。"
+        )
+        emit("meta", dict(model=self.entry["name"], mode="encyclopedia", prompt_tokens=0))
+        emit("delta", dict(text=reply))
+        self._append_turn(message, reply, kind="chat")
+        emit("done", dict(message=dict(role="assistant", content=reply, kind="chat"),
+                          stats=dict(model=self.entry["name"], mode="encyclopedia", prompt_tokens=0,
+                                     chars=len(reply))))
+
     def _chat_office(self, message, office_type, emit):
         explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
         if wants_previous_file(message):
             files = last_artifact_files(self.history)
+            if not files:
+                files = code_artifact_from_history(self.history)
             if files:
                 typ = files[0].get("type") or "file"
                 label = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
-                         "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}.get(typ, "文件")
+                         "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}.get(typ, "代码文件")
                 title = files[0].get("title") or files[0].get("name") or "文件"
                 summary = f"刚才生成的{label}《{title}》在这里，点击下方卡片即可下载。"
                 emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0, office_type=typ))
@@ -954,6 +1027,14 @@ class AppState:
                                   stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
                                              file_type=typ, chars=len(summary), reused=True)))
                 return
+            summary = "目前还没有可下载的文件。请先让我写一段代码或生成文档，再说“直接给我文件”即可下载。"
+            emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0))
+            emit("delta", dict(text=summary))
+            self._append_turn(message, summary, kind="chat")
+            emit("done", dict(message=dict(role="assistant", content=summary, kind="chat"),
+                              stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
+                                         chars=len(summary), reused=False)))
+            return
         libs = WT.detect_libraries(message)
         cdn_infos = []
         if libs:
@@ -1227,7 +1308,9 @@ class Handler(BaseHTTPRequestHandler):
                 fp = (OUTPUT_DIR / rel).resolve()
                 if not str(fp).startswith(str(OUTPUT_DIR.resolve())) or not fp.is_file():
                     self.send_error(404); return
-                if fp.suffix.lower() not in (".docx", ".pptx", ".xlsx", ".md", ".html", ".zip"):
+                if fp.suffix.lower() not in (".docx", ".pptx", ".xlsx", ".md", ".html", ".zip",
+                                             ".py", ".js", ".ts", ".css", ".json", ".sql", ".sh",
+                                             ".txt", ".c", ".cpp", ".java", ".go", ".rs", ".yaml", ".xml"):
                     self.send_error(404); return
                 self._serve_file(fp, "application/octet-stream", download=True, name=fp.name)
                 return

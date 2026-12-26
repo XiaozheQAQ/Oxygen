@@ -118,9 +118,14 @@ export function fmtSize(n) {
 
 export function fileCardsHTML(files) {
   if (!Array.isArray(files) || !files.length) return '';
+  const labels = { docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', md: 'MD', html: 'HTML', zip: 'ZIP',
+    py: 'PY', js: 'JS', ts: 'TS', css: 'CSS', json: 'JSON', sql: 'SQL', sh: 'SH', txt: 'TXT',
+    c: 'C', cpp: 'C++', java: 'JAVA', go: 'GO', rs: 'RS', yaml: 'YAML', xml: 'XML' };
   return '<div class="file-cards">' + files.map((f) => {
-    const typ = ['docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(f.type) ? f.type : 'docx';
-    const label = { docx: 'DOCX', pptx: 'PPTX', xlsx: 'XLSX', md: 'MD', html: 'HTML', zip: 'ZIP' }[typ];
+    const known = ['docx', 'pptx', 'xlsx', 'md', 'html', 'zip'].includes(f.type);
+    const typ = known ? f.type : 'code';
+    const ext = String(f.name || '').split('.').pop().toLowerCase();
+    const label = labels[f.type] || labels[ext] || (ext ? ext.toUpperCase().slice(0, 4) : 'FILE');
     const sub = (f.title ? f.title + ' · ' : '') + fmtSize(f.size);
     return `<a class="file-card" href="${esc(f.url)}" download="${esc(f.name)}" target="_blank" rel="noopener">` +
       `<span class="file-icon ${typ}">${label}</span>` +

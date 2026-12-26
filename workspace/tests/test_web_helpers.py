@@ -14,11 +14,13 @@ import webapp as W
 
 class FollowupTests(unittest.TestCase):
     def test_followup_phrases_reuse_previous_file(self):
-        for text in ("游戏呢)", "游戏呢", "文件呢？", "在哪下载", "刚才那个文件给我"):
+        for text in ("游戏呢)", "游戏呢", "文件呢？", "在哪下载", "刚才那个文件给我",
+                     "直接给我文件", "把刚才的代码发我", "导出成文件", "给我文件"):
             self.assertTrue(W.wants_previous_file(text), text)
 
     def test_new_requests_are_not_treated_as_followups(self):
-        for text in ("写一个贪吃蛇游戏", "游戏行业分析报告怎么写", "帮我做一个新的游戏"):
+        for text in ("写一个贪吃蛇游戏", "游戏行业分析报告怎么写", "帮我做一个新的游戏",
+                     "写个python脚本，发个http get请求"):
             self.assertFalse(W.wants_previous_file(text), text)
 
     def test_unified_auto_router(self):
@@ -32,9 +34,16 @@ class FollowupTests(unittest.TestCase):
             "为什么 BFS 能保证最短路径": "encyclopedia",
             "Python 和 JavaScript 有什么区别": "encyclopedia",
             "游戏呢)": "office",
+            "直接给我文件": "office",
+            "把刚才的代码发我": "office",
         }
         for text, expected in cases.items():
             self.assertEqual(W.route_chat_mode(text), expected, text)
+
+    def test_file_capability_question(self):
+        self.assertTrue(W.FILE_CAPABILITY_RE.match("能改文件吗"))
+        self.assertTrue(W.FILE_CAPABILITY_RE.match("你能修改本地文件吗？"))
+        self.assertFalse(W.FILE_CAPABILITY_RE.match("帮我写一个文件"))
 
     def test_natural_language_type_hints(self):
         self.assertEqual(W.office_type_hint("写一个简单的贪吃蛇游戏"), "html")
@@ -93,6 +102,26 @@ class FollowupTests(unittest.TestCase):
             self.assertEqual(files[0]["title"], "演示")
             self.assertEqual(files[0]["url"], "/outputs/demo.html")
             self.assertGreater(files[0]["size"], 1)
+
+    def test_code_artifact_from_history(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            history = [
+                dict(role="user", content="写个python脚本"),
+                dict(role="assistant", content="```python\nimport requests\n\ndef ping():\n    return requests.get('https://example.com')\n```"),
+            ]
+            with mock.patch.object(W, "OUTPUT_DIR", root):
+                files = W.code_artifact_from_history(history)
+            self.assertEqual(len(files), 1)
+            item = files[0]
+            self.assertEqual(item["type"], "py")
+            self.assertTrue(item["name"].endswith(".py"))
+            self.assertTrue(item["url"].startswith("/outputs/"))
+            path = root / item["name"]
+            self.assertTrue(path.is_file())
+            self.assertIn("def ping", path.read_text(encoding="utf8"))
+            with mock.patch.object(W, "OUTPUT_DIR", root):
+                self.assertEqual(W.code_artifact_from_history([dict(role="assistant", content="没有代码")]), [])
 
 
 if __name__ == "__main__":
