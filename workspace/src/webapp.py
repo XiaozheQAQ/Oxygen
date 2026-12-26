@@ -38,6 +38,7 @@ import web_tools as WT
 import multimodal as MM
 
 WEB_DIR = WORK / "web"
+DIST_DIR = WEB_DIR / "dist"
 OUTPUT_DIR = WORK / "outputs"
 MEMORY_DIR = WORK / "memory"
 HISTORY_FILE = MEMORY_DIR / "web_history.json"
@@ -1197,12 +1198,23 @@ class Handler(BaseHTTPRequestHandler):
         state = self.state
         try:
             if path in ("/", "/index.html"):
+                dist_index = DIST_DIR / "index.html"
+                if dist_index.is_file():
+                    self._serve_file(dist_index, "text/html; charset=utf-8")
+                else:
+                    self._serve_file(WEB_DIR / "index.html", "text/html; charset=utf-8")
+                return
+            if path == "/classic":
                 self._serve_file(WEB_DIR / "index.html", "text/html; charset=utf-8")
                 return
             if path.startswith("/static/"):
                 rel = urllib.parse.unquote(path[len("/static/"):])
-                if "/" in rel or "\\" in rel or ".." in rel:
+                if ".." in rel:
                     self.send_error(404); return
+                dist_fp = (DIST_DIR / rel).resolve()
+                if dist_fp.is_file() and str(dist_fp).startswith(str(DIST_DIR.resolve())):
+                    self._serve_file(dist_fp)
+                    return
                 fp = (WEB_DIR / rel).resolve()
                 if not str(fp).startswith(str(WEB_DIR.resolve())) or not fp.is_file():
                     self.send_error(404); return

@@ -60,11 +60,13 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 
 ## Web Agent 与办公模型精调
 
-根目录 `chat.bat` 启动本地 Web Agent：由 Python 标准库 `ThreadingHTTPServer` 提供静态页面与 SSE 接口（默认 `http://127.0.0.1:8765`，被占用自动顺延端口），自动拉起并管理 llama-server（默认内部端口 18090，被占用自动顺延），浏览器自动打开。不依赖外部 CDN 或前端框架，所有资源本地提供；按 Ctrl+C 同时关闭 Web 服务与模型进程。
+根目录 `chat.bat` 启动本地 Web Agent：由 Python 标准库 `ThreadingHTTPServer` 提供静态页面与 SSE 接口（默认 `http://127.0.0.1:8765`，被占用自动顺延端口），自动拉起并管理 llama-server（默认内部端口 18090，被占用自动顺延），浏览器自动打开。按 Ctrl+C 同时关闭 Web 服务与模型进程。
+
+前端已用 **React 18 + Material UI 6**（Vite 构建）重构，源码在 `workspace/webapp-ui/`，构建产物提交在 `workspace/web/dist/`，运行时完全本地提供、无外部 CDN 依赖；旧版原声 JS 界面保留在 `/classic` 路径可随时回退。重新构建 UI：`cd workspace/webapp-ui && npm install && npm run build`（输出直接写入 `web/dist`，Web 服务无需重启即可生效，刷新页面即可）。
 
 ### 页面能力
 
-- Material Design 3 界面，采用统一 C 端对话入口，不再要求用户切换办公 / 百科 / 搜索 / 编码 / 工作目录模式，也不要求选择输出类型；后端 `route_chat_mode` 根据自然语言自动路由到文件生成、联网搜索、编码或知识问答。生成期间聊天区使用即时滚动跟随最新内容，输入框高度按 24px 文本行阶梯平滑过渡（单行 44px，最多 160px 后内部滚动）。
+- 界面：React 18 + Material UI 6 组件化重构（MUI 主题定制 Google-blue 主色、圆角卡片、毛玻璃 AppBar），统一 C 端对话入口，不要求用户切换输出模式或选择输出类型；后端 `route_chat_mode` 根据自然语言自动路由到文件生成、联网搜索、编码或知识问答。侧边栏提供品牌区、新建对话、模型列表（含徽章与选中态）与连接状态；顶部栏提供工作目录切换与模型/上下文徽章；欢迎页提供四张示例卡片；生成期间 AppBar 下方显示细进度条并自动滚动跟随。
 - 对话区：流式输出、Markdown 安全渲染、生成进度提示、文件下载卡片与联网来源卡片；短追问（如“游戏呢)”）会直接复用上一份文件。代码块从流式输出开始即带深色主题样式，左上角显示语言标签，右上角提供复制按钮（带成功/失败反馈）；历史消息同样适用。流式期间按动画帧节流重绘并禁用代码块入场动画重放，消除样式抽搐；完成后恢复一次性入场动画。
 - 多模态增强：输入框左侧提供图片与麦克风按钮，支持点击上传、粘贴（Ctrl+V）与拖拽图片（最多 4 张，单张 ≤12 MB，PNG/JPG/WEBP/GIF/BMP）；输入框上方显示缩略图与本地 OCR 识别进度（如“已识别 2 行文字”），发送后用户消息与历史记录保留可点击缩略图，点击打开灯箱预览并支持 Esc / 点击遮罩关闭。后端 `src/multimodal.py` 在本地执行中文/英文/代码截图 OCR，把识别文本与图片元数据注入提示词，同时保留用户原始消息文字；支持只发图片提问。每条助手回复附带“朗读”按钮（浏览器 `speechSynthesis`，中文语音，可随时停止），麦克风按钮使用 Web Speech API 进行中文语音输入（Chrome / Edge 体验最佳，不支持时给出明确提示）。所有图片与识别元数据仅保存在本机 `workspace/memory/uploads/`。
 - 本地文件入口：收在右上角文件夹按钮中，默认根目录为 `workspace/work`，支持列目录、读取、新建目录/文本文件、覆盖保存（确认后自动生成带时间戳的 `.bak-*` 备份）和下载；拒绝目录穿越、绝对路径和系统敏感根目录，不提供删除/重命名/递归操作。写入使用 UTF-8 字节以保持跨平台换行一致。
@@ -98,8 +100,8 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 
 `src/build_office_corpus.py` 用 4B 量化教师生成 179 条办公/编码/QA 指令，经 `office_tools.parse_spec` 校验通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条，按 127 训练 / 26 开发切分；`src/train_office.py` 混入 120 条通用回放，共 247 行训练，采用 NF4 QLoRA（r16，q/k/v/o，max_len 1536，batch 4，2 epoch 124 step）以缩短上下文避免主机内存换页。第 1 轮 dev NLL 0.3176，第 2 轮 0.3051 最优并保存；导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 流程，得到 `oxygen-4b-agent-Q8_0.gguf`（4.28 GB）。旧办公版模型与适配器继续保留，可在网页端切换。
 
-- 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_multimodal.py` 覆盖图片校验、OCR、多模态上下文与历史附件清洗；`test_agent_web.py` 与 `test_multimodal_e2e.py` 为需先启动 Web 服务的端到端回归。
-- 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_capacity.log`，不入库）：自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
+- 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_multimodal.py` 覆盖图片校验、OCR、多模态上下文与历史附件清洗；`test_agent_web.py` 与 `test_multimodal_e2e.py` 为需先启动 Web 服务的端到端回归；`webapp-ui/check_mui.mjs`（node + headless Chrome CDP）覆盖 MUI 界面挂载、流式代码块、图片上传 OCR、灯箱、语音输入与工作目录面板。
+- 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_mui_agent.log`，不入库）：MUI 新界面经 headless Chrome CDP 实测通过（模型列表 5 项、欢迎卡片 4 张、流式 Python 代码块含语言标签与复制、图片上传 OCR 2 行、图片问答 1280、语音输入写入输入框、灯箱开关、工作目录面板）；自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
 - 新增能力实测（`workspace/logs/verify_caps.log`）：联网搜索约 17.4 秒返回 5 个来源；Layui CDN 编码输出包含真实 jsDelivr 地址与脚本；办公模式生成 `login_1.html` 包含 Layui CDN、脚本和 `layui.use`；贪吃蛇 HTML 内联脚本通过 `node --check`。
 - 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录；多模态 OCR 额外使用 RapidOCR 1.4.4 + onnxruntime + Pillow，记录在 `requirements-multimodal.txt`（隔离安装到 `workspace/cache/ocr_vendor`，避免覆盖训练用 numpy，离线可用）。
 
@@ -222,6 +224,8 @@ cd workspace && python -B tests/test_agent_web.py
 python -B tests/test_multimodal_e2e.py
 # 多模态单元测试（无需服务）
 python -B -m unittest tests.test_multimodal -v
+# 重新构建 MUI 前端（产物写入 workspace/web/dist，刷新页面即生效）
+cd workspace/webapp-ui && npm install && npm run build
 # 智能与精度基准（需先启动 llama-server 加载对应 GGUF）
 python -B src/eval_agent.py --base http://127.0.0.1:18090 --bench eval/agent_bench.jsonl --out eval/agent_eval.json
 python -B src/eval_agent.py --base http://127.0.0.1:18090 --bench eval/agent_bench_hard.jsonl --out eval/agent_eval_hard.json

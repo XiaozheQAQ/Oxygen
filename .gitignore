@@ -22,3 +22,4 @@ workspace/memory/
 workspace/outputs/
 workspace/work/
 *.part
+workspace/webapp-ui/node_modules/

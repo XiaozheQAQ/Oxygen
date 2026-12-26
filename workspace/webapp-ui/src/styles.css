@@ -1,0 +1,124 @@
+/* Global styles for the MUI Oxygen UI: markdown body, code blocks, animations. */
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; }
+
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb { background: #c9d2e0; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: #a9b6c9; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- markdown body ---------- */
+.md-body { font-size: 15px; line-height: 1.7; color: #1f2733; word-break: break-word; }
+.md-body p { margin: 0 0 8px; }
+.md-body p:last-child { margin-bottom: 0; }
+.md-body .md-h { margin: 14px 0 6px; font-weight: 700; line-height: 1.4; }
+.md-body .md-h:first-child { margin-top: 0; }
+.md-body .md-h2 { font-size: 17px; }
+.md-body .md-h3 { font-size: 15.5px; }
+.md-body .md-h4 { font-size: 14.5px; }
+.md-body ul, .md-body ol { margin: 4px 0 10px; padding-left: 22px; }
+.md-body li { margin: 3px 0; }
+.md-body a { color: #0b57d0; text-decoration: none; }
+.md-body a:hover { text-decoration: underline; }
+.md-body .md-inline {
+  background: #eef2f8; border: 1px solid #e0e7f2; border-radius: 6px;
+  padding: 1px 6px; font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 13px;
+}
+
+/* ---------- code blocks (dark card) ---------- */
+.code-block {
+  background: #10141c; color: #e6ebf5; border-radius: 12px; overflow: hidden;
+  margin: 10px 0; border: 1px solid #2a3550;
+  animation: codeIn .25s ease;
+}
+.code-block.live { animation: none; }
+.code-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 8px 6px 14px; background: rgba(255,255,255,.05); border-bottom: 1px solid #232c40;
+}
+.code-lang { font-size: 11.5px; color: #93a5c8; letter-spacing: .6px; font-weight: 700; }
+.code-copy {
+  border: 1px solid #3b4967; background: transparent; color: #b9c6e2;
+  font-size: 11.5px; border-radius: 999px; padding: 2px 12px; cursor: pointer;
+  transition: all .15s;
+}
+.code-copy:hover { background: rgba(255,255,255,.08); color: #fff; }
+.code-copy.copied { background: #1e8e3e; border-color: #1e8e3e; color: #fff; }
+.code-block pre {
+  margin: 0; padding: 12px 14px; overflow-x: auto;
+  font-family: ui-monospace, Consolas, 'Courier New', monospace; font-size: 13px; line-height: 1.62;
+}
+.code-block code { white-space: pre; }
+
+.stream-caret {
+  display: inline-block; width: 8px; height: 15px; margin-left: 2px;
+  background: #7aa7ff; vertical-align: text-bottom; animation: caretBlink 1s steps(2) infinite;
+}
+@keyframes caretBlink { 50% { opacity: 0; } }
+@keyframes codeIn { from { opacity: .4; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+
+/* ---------- typing dots ---------- */
+.typing-dots { display: inline-flex; gap: 4px; }
+.typing-dots i {
+  width: 7px; height: 7px; border-radius: 50%; background: #7aa7ff; display: inline-block;
+  animation: typingJump 1.2s ease-in-out infinite;
+}
+.typing-dots i:nth-child(2) { animation-delay: .15s; }
+.typing-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes typingJump { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
+
+/* ---------- user images ---------- */
+.msg-images { display: flex; flex-wrap: wrap; gap: 6px; }
+.msg-image-btn { border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 12px; overflow: hidden; max-width: 220px; display: block; }
+.msg-image-btn img { display: block; max-width: 220px; max-height: 200px; object-fit: cover; border-radius: 12px; }
+
+/* ---------- file cards ---------- */
+.file-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.file-card {
+  display: inline-flex; align-items: center; gap: 10px; padding: 9px 14px;
+  background: #f5f8ff; border: 1px solid #d7e3fa; border-radius: 14px; text-decoration: none;
+  transition: box-shadow .15s, border-color .15s; max-width: 320px;
+}
+.file-card:hover { box-shadow: 0 6px 18px rgba(11,87,208,.14); border-color: #b9cdfb; }
+.file-icon {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10.5px; font-weight: 800; color: #fff; background: #0b57d0; letter-spacing: .3px;
+}
+.file-icon.html { background: #e8710a; }
+.file-icon.zip { background: #5f6368; }
+.file-icon.md { background: #1e8e3e; }
+.file-info { min-width: 0; display: flex; flex-direction: column; }
+.file-name { font-size: 13px; font-weight: 600; color: #1f2733; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.file-sub { font-size: 11px; color: #5b6b82; }
+.file-dl { font-size: 12px; color: #0b57d0; font-weight: 700; flex-shrink: 0; }
+
+/* ---------- source cards ---------- */
+.sources { margin-top: 10px; }
+.sources-title { font-size: 12px; color: #5b6b82; font-weight: 700; margin-bottom: 6px; }
+.source-card {
+  display: flex; gap: 10px; align-items: flex-start; padding: 7px 10px; border-radius: 12px;
+  border: 1px solid #e3e8f0; background: #fafbff; text-decoration: none; margin-bottom: 6px;
+  transition: border-color .15s, background .15s;
+}
+.source-card:hover { border-color: #b9cdfb; background: #f2f6ff; }
+.source-num {
+  width: 20px; height: 20px; border-radius: 50%; background: #e8f0fe; color: #0b57d0;
+  font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.source-body { min-width: 0; display: flex; flex-direction: column; }
+.source-title { font-size: 12.5px; color: #1f2733; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460px; }
+.source-url { font-size: 11px; color: #5b6b82; }
+
+/* ---------- raw snippet ---------- */
+.md-raw { margin-top: 8px; font-size: 12px; color: #5b6b82; }
+.md-raw summary { cursor: pointer; }
+.md-raw pre {
+  background: #f6f8fc; border: 1px solid #e3e8f0; border-radius: 10px;
+  padding: 10px; overflow-x: auto; font-size: 11.5px; white-space: pre-wrap; word-break: break-all;
+}
+
+/* ---------- mic pulse ---------- */
+@keyframes micPulse { 50% { box-shadow: 0 0 0 7px rgba(197,34,31,.14); } }
