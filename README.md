@@ -91,6 +91,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 - 代码文件下载：代码模式回复后，用户说“直接给我文件 / 把刚才的代码发我 / 导出成文件”会把最近一次 Markdown 代码块按语言保存为 `.py/.js/.ts/.html/.css/.json/.sql/.sh` 等文件到 `workspace/outputs/`，消息下方显示代码文件卡片并可直接下载；`/outputs/` 下载路由已扩展支持这些代码文件类型。询问“能改文件吗”时会明确说明：对话可生成文件下载，右上角文件夹进入的本地文件面板可读取/编辑/保存 `workspace/work` 文本文件并自动备份。
 - 工作区文件创建：说“在工作区里新建一个网页/在本地文件夹新建一个页面/把说明文档保存到工作目录”会直接生成 HTML 或 Markdown 并写入 `workspace/work/`（文件已存在自动加序号，模型回显提示语作为文件名时改用 index.html/note.md），消息下方显示文件卡片，可通过 `/api/work/download` 下载，也可在本地文件面板中编辑；追问“卡片呢/文件卡片呢”会重新提供该文件（下载链接优先指向工作区）。
 - 移入工作区：对已生成的 HTML/Markdown/代码文件说“放到工作目录里/移到工作区/保存到工作目录”会真正把文件从 `workspace/outputs/` 复制到 `workspace/work/`（覆盖自动生成 .bak 备份），消息下方返回工作区文件卡片；若还没有可下载文件会如实提示。模糊输入如“在工作区写”会给出示例引导，不再让模型空口声称已保存。工作面板可编辑的文本类型扩展到 `.go/.java/.c/.cpp/.h/.hpp/.rs/.php/.rb/.kt` 等代码扩展名。
+- 代码编辑器：本地文件面板改用 Monaco Editor（VS Code 同款内核，`monaco-editor` 0.52 本地打包并按 worker 分块懒加载，无外部 CDN）。按文件后缀自动映射语法高亮与补全（HTML/CSS/JS/TS/JSON/Markdown/Python/Shell/SQL/YAML/Go/Java/C/C++/Rust/PHP/Ruby/Kotlin 等 30 余种）；提供右键上下文菜单：保存（Ctrl+S）、下载、格式化文档、复制全部、自动换行开关、字号增减/重置，HTML 文件另有“新窗口预览”；文件列表同样支持右键打开/下载/刷新。
 
 ### 多模态增强（图片识别 + 语音交互）
 

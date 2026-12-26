@@ -36,6 +36,8 @@ await call('Page.addScriptToEvaluateOnNewDocument', {
     const fakeSynth = { speaking: false, pending: false, getVoices() { return [{ lang: 'zh-CN', name: 'Mock Xiaoxiao' }]; }, cancel() { this.speaking = false; }, speak(u) { this.speaking = true; setTimeout(() => { this.speaking = false; if (u.onend) u.onend(); }, 400); } };
     try { Object.defineProperty(window, 'speechSynthesis', { value: fakeSynth, configurable: true }); } catch (e) {}
     window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+    window.prompt = () => 'test_note.md';
+    window.confirm = () => true;
   `
 });
 
@@ -207,12 +209,37 @@ if (!lbClosed) throw new Error('lightbox did not close');
 const shot2 = await call('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync('F:/AI/training/Oxygen/workspace/tmp/ui_mui_chat.png', Buffer.from(shot2.result.data, 'base64'));
 
-// --- work panel ---
+// --- work panel: Monaco editor, create/save file, context menu ---
 await evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const t = btns.find(b => (b.getAttribute('aria-label')||'').includes('本地文件') || (b.title||'').includes('本地文件')); if (t) t.click(); })()`);
-await sleep(700);
-const work = await evaluate(`(() => ({ rows: document.querySelectorAll('.MuiListItemButton-root').length, editor: !!document.querySelector('textarea[placeholder*="选择左侧文件"]'), path: Array.from(document.querySelectorAll('.MuiTypography-root')).map(x=>x.textContent).find(t=>t && t.startsWith('/')) || '' }))()`);
+await sleep(1400); // allow lazy monaco chunk to load
+const work = await evaluate(`(() => ({ rows: document.querySelectorAll('.MuiListItemButton-root').length, editor: !!document.querySelector('.monaco-editor'), path: Array.from(document.querySelectorAll('.MuiTypography-root')).map(x=>x.textContent).find(t=>t && t.startsWith('/')) || '' }))()`);
 console.log('WORK', JSON.stringify(work));
-if (!work.editor) throw new Error('work panel missing');
+if (!work.editor) throw new Error('monaco editor missing');
+
+// create a new file via mocked prompt, type into monaco, save
+evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const t = btns.find(b => b.textContent.includes('新建文件')); t.click(); })()`);
+await sleep(300);
+await evaluate(`(() => {
+  const model = window.monacoDebug && window.monacoDebug.editor ? window.monacoDebug.editor.getModel() : null;
+  if (model) model.setValue('<h1>hello</h1>');
+})()`);
+await sleep(200);
+await evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const t = btns.find(b => b.textContent.trim() === '保存'); t.click(); })()`);
+await sleep(700);
+const saved = await evaluate(`(() => ({ rows: document.querySelectorAll('.MuiListItemButton-root').length, hasNote: Array.from(document.querySelectorAll('.MuiTypography-root')).some(x => (x.textContent||'').includes('test_note.md')), status: (document.querySelectorAll('.MuiTypography-caption')[0]||{}).textContent || '' }))()`);
+console.log('SAVED', JSON.stringify(saved));
+if (!saved.hasNote && saved.rows < 6) throw new Error('file not saved/listed: ' + JSON.stringify(saved));
+
+// right-click context menu on editor
+evaluate(`(() => { const host = document.querySelector('.monaco-host'); host.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 900, clientY: 450 })); })()`);
+await sleep(250);
+const menu = await evaluate(`(() => ({ open: !!document.querySelector('.ctx-menu'), labels: Array.from(document.querySelectorAll('.ctx-menu .MuiBox-root')).filter(x=>x.textContent && !x.className.includes('Divider')).map(x=>x.textContent) }))()`);
+console.log('CTX_MENU', JSON.stringify(menu));
+if (!menu.open || !menu.labels.some(l => l.includes('格式化文档'))) throw new Error('context menu missing: ' + JSON.stringify(menu));
+await evaluate(`document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))`);
+await sleep(150);
+const menuClosed = await evaluate(`!document.querySelector('.ctx-menu')`);
+if (!menuClosed) throw new Error('context menu did not close');
 const shot3 = await call('Page.captureScreenshot', { format: 'png' });
 fs.writeFileSync('F:/AI/training/Oxygen/workspace/tmp/ui_mui_work.png', Buffer.from(shot3.result.data, 'base64'));
 

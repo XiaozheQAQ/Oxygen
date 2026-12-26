@@ -27,6 +27,12 @@ import StopRoundedIcon from '@mui/icons-material/StopRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 import SmartToyRoundedIcon from '@mui/icons-material/SmartToyRounded';
+import AutoFixHighRoundedIcon from '@mui/icons-material/AutoFixHighRounded';
+import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
+import WrapTextRoundedIcon from '@mui/icons-material/WrapTextRounded';
+import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
+
+const MonacoFileEditor = React.lazy(() => import('./MonacoFileEditor.jsx'));
 
 import {
   getJSON, streamChat, renderMarkdown, plainForSpeech, fmtSize,
@@ -101,6 +107,10 @@ export default function App() {
   const [editorSize, setEditorSize] = useState(0);
   const [editorStatus, setEditorStatus] = useState({ text: '', kind: '' });
   const [editorDirty, setEditorDirty] = useState(false);
+  const [editorFontSize, setEditorFontSize] = useState(13);
+  const [editorWordWrap, setEditorWordWrap] = useState('off');
+  const [editorMenu, setEditorMenu] = useState(null);
+  const [fileMenu, setFileMenu] = useState(null);
 
   /* ---------------- refs ---------------- */
   const chatScrollRef = useRef(null);
@@ -115,6 +125,7 @@ export default function App() {
   const toastTimerRef = useRef(null);
   const voiceBaseRef = useRef('');
   const composerWrapRef = useRef(null);
+  const workEditorRef = useRef(null);
 
   const busyRefSync = (v) => { busyRef.current = v; setBusy(v); };
 
@@ -651,6 +662,72 @@ export default function App() {
     }
   }, [applyState, loadWork, showToast]);
 
+  /* ---------------- editor & file context menus ---------------- */
+  const workDownload = useCallback((path) => {
+    const a = document.createElement('a');
+    a.href = '/api/work/download?path=' + encodeURIComponent(path);
+    a.download = String(path || '').split('/').pop() || 'file';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }, []);
+
+  const formatWorkDoc = useCallback(() => {
+    const ed = workEditorRef.current;
+    const action = ed && ed.getAction && ed.getAction('editor.action.formatDocument');
+    if (action) {
+      Promise.resolve(action.run()).then(() => showToast('已格式化')).catch(() => showToast('格式化失败'));
+    } else {
+      showToast('该语言暂不支持自动格式化');
+    }
+  }, [showToast]);
+
+  const copyWorkAll = useCallback(async () => {
+    const ed = workEditorRef.current;
+    const text = ed ? ed.getValue() : editorValue;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; }
+    } catch (e) { ok = false; }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        ok = document.execCommand('copy'); ta.remove();
+      } catch (e) { ok = false; }
+    }
+    showToast(ok ? '内容已复制' : '复制失败');
+  }, [editorValue, showToast]);
+
+  const previewWorkHtml = useCallback(() => {
+    const ed = workEditorRef.current;
+    const html = ed ? ed.getValue() : editorValue;
+    const blob = new Blob([html], { type: 'text/html' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  }, [editorValue]);
+
+  const isHtmlName = (p) => /\.(html?|xhtml)$/i.test(String(p || ''));
+
+  const editorMenuItems = useCallback(() => [
+    { label: '保存', hint: 'Ctrl+S', icon: <SaveRoundedIcon sx={{ fontSize: 15 }} />,
+      disabled: !editorPath || !editorEditable, onClick: saveWork },
+    { label: '下载当前文件', icon: <DownloadRoundedIcon sx={{ fontSize: 15 }} />,
+      disabled: !editorPath, onClick: () => workDownload(editorPath) },
+    { divider: true, label: 'd1' },
+    { label: '格式化文档', icon: <AutoFixHighRoundedIcon sx={{ fontSize: 15 }} />,
+      disabled: !editorPath, onClick: formatWorkDoc },
+    { label: '复制全部内容', icon: <ContentCopyRoundedIcon sx={{ fontSize: 15 }} />,
+      disabled: !editorPath, onClick: copyWorkAll },
+    { label: editorWordWrap === 'on' ? '关闭自动换行' : '开启自动换行', icon: <WrapTextRoundedIcon sx={{ fontSize: 15 }} />,
+      onClick: () => setEditorWordWrap((w) => (w === 'on' ? 'off' : 'on')) },
+    { divider: true, label: 'd2' },
+    { label: '增大字号', hint: String(editorFontSize), onClick: () => setEditorFontSize((s) => Math.min(24, s + 1)) },
+    { label: '减小字号', onClick: () => setEditorFontSize((s) => Math.max(10, s - 1)) },
+    { label: '重置字号', onClick: () => setEditorFontSize(13) },
+    ...(isHtmlName(editorPath) ? [{ label: '在新窗口预览 HTML', icon: <OpenInNewRoundedIcon sx={{ fontSize: 15 }} />, onClick: previewWorkHtml }] : []),
+  ], [editorPath, editorEditable, editorWordWrap, editorFontSize, saveWork, workDownload, formatWorkDoc, copyWorkAll, previewWorkHtml]);
+
   /* ---------------- composer events ---------------- */
   const onKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -988,6 +1065,7 @@ export default function App() {
                     <ListItemButton
                       key={e.path}
                       onClick={() => (e.dir ? loadWork(e.path) : openWork(e.path))}
+                      onContextMenu={(ev) => { ev.preventDefault(); setFileMenu({ x: ev.clientX, y: ev.clientY, entry: e }); }}
                       sx={{ borderRadius: 2 }}
                     >
                       <ListItemIcon sx={{ minWidth: 32 }}>
@@ -1028,15 +1106,30 @@ export default function App() {
                     </>
                   )}
                 </Stack>
-                <TextField
-                  fullWidth
-                  multiline
-                  value={editorValue}
-                  onChange={(e) => { setEditorValue(e.target.value); setEditorDirty(true); setEditorStatus({ text: '未保存的修改.', kind: '' }); }}
-                  placeholder="选择左侧文件查看内容, 或新建文件后在这里编辑."
-                  inputProps={{ spellCheck: false }}
-                  sx={{ flex: 1, '& .MuiOutlinedInput-root': { height: '100%', alignItems: 'stretch' }, '& .MuiOutlinedInput-input': { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 13, height: '100% !important', overflowY: 'auto', padding: '12px 14px' } }}
-                />
+                <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }} onContextMenu={(e) => { e.preventDefault(); setEditorMenu({ x: e.clientX, y: e.clientY }); }}>
+                  <React.Suspense fallback={
+                    <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#fff' }}>
+                      <CircularProgress size={26} />
+                    </Box>
+                  }>
+                    <MonacoFileEditor
+                      path={editorPath}
+                      name={editorPath}
+                      value={editorValue}
+                      editable={!!editorPath && editorEditable}
+                      fontSize={editorFontSize}
+                      wordWrap={editorWordWrap}
+                      onChange={(v) => { setEditorValue(v); setEditorDirty(true); setEditorStatus({ text: '未保存的修改.', kind: '' }); }}
+                      onSave={saveWork}
+                      onReady={(ed) => { workEditorRef.current = ed; }}
+                    />
+                  </React.Suspense>
+                  {!editorPath && (
+                    <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(255,255,255,.94)', pointerEvents: 'none', zIndex: 2 }}>
+                      <Typography variant="caption" color="text.secondary">选择左侧文件查看内容，或新建文件后在这里编辑。</Typography>
+                    </Box>
+                  )}
+                </Box>
                 <Typography variant="caption" sx={{ px: 1.5, py: 0.6, borderTop: '1px solid #e3e8f0', fontSize: 11.5, color: editorStatus.kind === 'err' ? 'error.main' : editorStatus.kind === 'ok' ? 'success.main' : 'text.secondary' }}>
                   {editorStatus.text}
                 </Typography>
@@ -1047,6 +1140,22 @@ export default function App() {
       </Box>
 
       {/* ============ overlays ============ */}
+      {editorMenu && (
+        <ContextMenu pos={editorMenu} onClose={() => setEditorMenu(null)} items={editorMenuItems()} />
+      )}
+      {fileMenu && fileMenu.entry && (
+        <ContextMenu
+          pos={fileMenu}
+          onClose={() => setFileMenu(null)}
+          items={[
+            { label: '打开', icon: <DescriptionOutlinedIcon sx={{ fontSize: 15 }} />,
+              onClick: () => (fileMenu.entry.dir ? loadWork(fileMenu.entry.path) : openWork(fileMenu.entry.path)) },
+            ...(!fileMenu.entry.dir ? [{ label: '下载', icon: <DownloadRoundedIcon sx={{ fontSize: 15 }} />,
+              onClick: () => workDownload(fileMenu.entry.path) }] : []),
+            { label: '刷新目录', icon: <RefreshRoundedIcon sx={{ fontSize: 15 }} />, onClick: () => loadWork(workPath) },
+          ]}
+        />
+      )}
       <Snackbar
         open={!!toastState}
         autoHideDuration={toastState && toastState.text && toastState.text.indexOf('失败') >= 0 ? 4200 : 2800}
@@ -1073,6 +1182,58 @@ export default function App() {
           </DialogContent>
         </Box>
       </Dialog>
+    </Box>
+  );
+}
+
+/* ---------------- context menu ---------------- */
+function ContextMenu({ pos, onClose, items }) {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const close = () => onClose();
+    window.addEventListener('click', close);
+    window.addEventListener('contextmenu', close);
+    window.addEventListener('resize', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('contextmenu', close);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [onClose]);
+  if (!pos) return null;
+  const x = Math.min(pos.x, window.innerWidth - 230);
+  const y = Math.min(pos.y, window.innerHeight - items.length * 34 - 20);
+  return (
+    <Box
+      className="ctx-menu"
+      sx={{
+        position: 'fixed', left: Math.max(6, x), top: Math.max(6, y), zIndex: 1400,
+        bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '10px', py: 0.5,
+        boxShadow: '0 10px 34px rgba(16,36,80,.16)', minWidth: 200,
+      }}
+      onClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {items.map((it, i) => it.divider ? (
+        <Divider key={'dv' + i} sx={{ my: 0.5 }} />
+      ) : (
+        <Box
+          key={it.label}
+          onClick={() => { if (!it.disabled) { it.onClick && it.onClick(); } onClose(); }}
+          sx={{
+            px: 1.5, py: 0.75, display: 'flex', alignItems: 'center', gap: 1,
+            fontSize: 12.5, cursor: it.disabled ? 'default' : 'pointer',
+            color: it.disabled ? '#b6c0cf' : '#1f2733',
+            '&:hover': it.disabled ? {} : { bgcolor: '#f2f6ff' },
+          }}
+        >
+          {it.icon}
+          <span>{it.label}</span>
+          {it.hint && <span style={{ marginLeft: 'auto', color: '#9aa7bb', fontSize: 11 }}>{it.hint}</span>}
+        </Box>
+      ))}
     </Box>
   );
 }
