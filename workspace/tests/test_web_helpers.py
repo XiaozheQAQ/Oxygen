@@ -23,8 +23,15 @@ class FollowupTests(unittest.TestCase):
         self.assertTrue(W.wants_workspace_file("在工作区里新建一个网页"))
         self.assertTrue(W.wants_workspace_file("在本地文件夹新建一个页面"))
         self.assertTrue(W.wants_workspace_file("把说明文档保存到工作目录"))
+        self.assertTrue(W.wants_workspace_file("在工作区写"))
         self.assertFalse(W.wants_workspace_file("新建一个网页"))
         self.assertFalse(W.wants_workspace_file("工作区是什么意思"))
+
+    def test_move_to_workspace_followup(self):
+        self.assertTrue(W.wants_previous_file("放到工作目录里"))
+        self.assertTrue(W.wants_previous_file("移到工作区"))
+        self.assertTrue(W.wants_previous_file("保存到工作目录"))
+        self.assertEqual(W.route_chat_mode("放到工作目录里"), "office")
 
     def test_new_requests_are_not_treated_as_followups(self):
         for text in ("写一个贪吃蛇游戏", "游戏行业分析报告怎么写", "帮我做一个新的游戏",

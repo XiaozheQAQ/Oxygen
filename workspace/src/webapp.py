@@ -70,7 +70,8 @@ SEARCH_PROMPT = (
 )
 TEXT_EXTENSIONS = {".txt", ".md", ".py", ".js", ".ts", ".html", ".css", ".json", ".csv",
                    ".xml", ".yaml", ".yml", ".ini", ".log", ".bat", ".cmd", ".ps1",
-                   ".sql", ".toml", ".sh"}
+                   ".sql", ".toml", ".sh", ".go", ".java", ".c", ".cpp", ".h", ".hpp",
+                   ".rs", ".php", ".rb", ".kt"}
 SYSTEM_ROOTS = {"c:\\", "c:\\windows", "c:\\program files", "c:\\program files (x86)",
                 "c:\\users\\all users", "c:\\users\\default", "c:\\users\\public\\desktop"}
 BLOCKED_ROOTS = {"c:\\windows", "c:\\program files", "c:\\program files (x86)",
@@ -334,6 +335,9 @@ def is_file_request(message, office_type):
 FILE_CAPABILITY_RE = re.compile(
     r"^(?:请问)?(?:你)?(?:能|可以|会|支持)(?:帮我)?(?:不能)?(?:改|修改|编辑|读写|操作|访问)(?:本地|我的|电脑上的)?文件(?:吗|么|嘛)?[?？]?$"
 )
+MOVE_TO_WORK_RE = re.compile(
+    r"(?:放到|移到|移动到|放进|放入|拷贝到|复制到|保存到|存到|存进)(?:工作目录|工作区|本地文件夹|项目里|work目录)"
+)
 
 
 def wants_workspace_file(message):
@@ -387,7 +391,9 @@ def wants_previous_file(message):
     if re.search(r"(?:给我|发我|发一下|发过来|发出来|导出|下载|打包|转成|保存成|存成|生成|变成|弄成).{0,8}(?:文件|脚本|源码|代码文件|下载链接)", msg):
         if not re.search(r"写|做|生成.*(?:网页|游戏|文档|表格|ppt|excel|word|zip)", msg) or re.search(r"刚才|之前|上面|直接|把|这个|那个|代码|脚本|文件", msg):
             return True
-    if re.search(r"(?:文件|脚本|源码|代码).{0,6}(?:给我|发我|发一下|发过来|导出|下载|打包)", msg):
+    if re.search(r"(?:文件|脚本|源码|代码|卡片|链接).{0,6}(?:给我|发我|发一下|发过来|导出|下载|打包)", msg):
+        return True
+    if MOVE_TO_WORK_RE.search(msg):
         return True
     obj = r"(?:游戏|文件|文档|表格|页面|网页|结果|成品|压缩包|资料包|它|html|ppt|word|excel|zip|代码|脚本|卡片|文件卡片|下载卡片|下载链接|链接)"
     ask = r"(?:呢|在哪里?|在哪|给我|发我|发一下|打开|下载|看看|看一下|怎么下载|怎么打开|再发|来一份|给我看看)"
@@ -1057,25 +1063,69 @@ class AppState:
                     type=typ, size=info["size"],
                     title=spec.get("title") or Path(info["path"]).stem, path=info["path"])
 
+    def _place_artifact_in_workspace(self, item):
+        """Copy a previously generated (text) artifact into workspace/work."""
+        name = Path(str(item.get("name") or "")).name
+        url = str(item.get("url") or "")
+        typ = str(item.get("type") or "file")
+        suffix = Path(name).suffix.lower()
+        if suffix not in TEXT_EXTENSIONS:
+            return None
+        src = None
+        if url.startswith("/outputs/"):
+            cand = (OUTPUT_DIR / name).resolve()
+            if cand.parent == OUTPUT_DIR.resolve() and cand.is_file():
+                src = cand
+        if src is None:
+            cand = (self.work_root / name).resolve()
+            if cand.parent == self.work_root.resolve() and cand.is_file():
+                return dict(item, url="/api/work/download?path=" + urllib.parse.quote(name))
+        if src is None:
+            return None
+        try:
+            content = src.read_text(encoding="utf8")
+        except Exception:
+            return None
+        try:
+            info = self.work_write(name, content, overwrite=True, confirm=True)
+        except Exception:
+            return None
+        return dict(name=Path(info["path"]).name,
+                    url="/api/work/download?path=" + urllib.parse.quote(info["path"]),
+                    type=typ, size=info["size"],
+                    title=item.get("title") or Path(info["path"]).stem,
+                    path=info["path"])
+
     def _chat_office(self, message, office_type, emit):
         explicit = office_type if office_type in ("docx", "pptx", "xlsx", "md", "html", "zip") else None
-        if wants_previous_file(message):
+        move_intent = bool(MOVE_TO_WORK_RE.search(message)) and not re.search(r"新建|创建|生成|写一|写个|做个|做一个", message)
+        if wants_previous_file(message) or move_intent:
             files = last_artifact_files(self.history, self.work_root)
             if not files:
                 files = code_artifact_from_history(self.history)
             if files:
-                typ = files[0].get("type") or "file"
-                label = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
-                         "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}.get(typ, "代码文件")
-                title = files[0].get("title") or files[0].get("name") or "文件"
-                summary = f"刚才生成的{label}《{title}》在这里，点击下方卡片即可下载。"
-                emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0, office_type=typ))
+                placed = None
+                if move_intent or wants_workspace_file(message):
+                    placed = self._place_artifact_in_workspace(files[0])
+                if placed is not None:
+                    summary = (f"已放入工作目录：workspace/work/{placed['name']}。"
+                               "可在右上角文件夹的本地文件面板中编辑（覆盖会自动备份），点击下方卡片也可下载。")
+                    files = [placed]
+                else:
+                    typ = files[0].get("type") or "file"
+                    label = {"docx": "Word 文档", "pptx": "PPT 演示文稿", "xlsx": "Excel 表格",
+                             "md": "Markdown 文档", "html": "HTML 页面", "zip": "ZIP 压缩包"}.get(typ, "代码文件")
+                    title = files[0].get("title") or files[0].get("name") or "文件"
+                    summary = f"刚才生成的{label}《{title}》在这里，点击下方卡片即可下载。"
+                emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0,
+                                  office_type=files[0].get("type") or typ))
                 emit("status", dict(text="已找到刚才生成的文件", progress=False))
                 emit("delta", dict(text=summary))
                 self._append_turn(message, summary, files=files, kind="office")
                 emit("done", dict(message=dict(role="assistant", content=summary, files=files, kind="office"),
                                   stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
-                                             file_type=typ, chars=len(summary), reused=True)))
+                                             file_type=files[0].get("type") or "file", chars=len(summary),
+                                             reused=True, workspace_file=placed is not None)))
                 return
             summary = "目前还没有可下载的文件。请先让我写一段代码或生成文档，再说“直接给我文件”即可下载。"
             emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0))
@@ -1084,6 +1134,17 @@ class AppState:
             emit("done", dict(message=dict(role="assistant", content=summary, kind="chat"),
                               stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
                                          chars=len(summary), reused=False)))
+            return
+        if wants_workspace_file(message) and len(message.strip()) <= 8 and not re.search(r"网页|页面|html|文档|markdown|md|文件名|：|:", message, re.I):
+            guidance = ("好的。请告诉我要在工作区创建的内容与文件类型，例如：\n"
+                        "- “在工作区写一个自我介绍网页”\n- “在工作区写一份笔记 markdown”\n"
+                        "我会生成文件并保存到 workspace/work，消息下方会出现文件卡片。")
+            emit("meta", dict(model=self.entry["name"], mode="office", prompt_tokens=0))
+            emit("delta", dict(text=guidance))
+            self._append_turn(message, guidance, kind="chat")
+            emit("done", dict(message=dict(role="assistant", content=guidance, kind="chat"),
+                              stats=dict(model=self.entry["name"], mode="office", prompt_tokens=0,
+                                         chars=len(guidance))))
             return
         libs = WT.detect_libraries(message)
         cdn_infos = []
