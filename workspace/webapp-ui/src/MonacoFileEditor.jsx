@@ -32,6 +32,7 @@ export default function MonacoFileEditor({ path, name, value, editable, fontSize
     });
     editorRef.current = editor;
     window.monacoDebug = { editor };
+    requestAnimationFrame(() => editor.layout());
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => saveRef.current && saveRef.current());
     editor.onDidChangeModelContent(() => {
       if (onChange) onChange(editor.getValue());
@@ -68,7 +69,7 @@ export default function MonacoFileEditor({ path, name, value, editable, fontSize
     <div
       ref={hostRef}
       className="monaco-host"
-      style={{ flex: 1, minHeight: 0 }}
+      style={{ position: 'absolute', inset: 0 }}
       onContextMenu={(e) => {
         if (onContextMenu) { e.preventDefault(); onContextMenu(e); }
       }}

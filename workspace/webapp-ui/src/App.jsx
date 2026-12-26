@@ -1028,7 +1028,7 @@ export default function App() {
           </>
         ) : (
           /* ============ Work panel ============ */
-          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: { xs: 1.5, md: 2 }, gap: 1.25, overflowY: 'auto' }}>
+          <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: { xs: 1.5, md: 2 }, gap: 1.25, overflow: { xs: 'auto', md: 'hidden' } }}>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.25} alignItems={{ md: 'center' }}>
               <TextField
                 size="small"
@@ -1049,8 +1049,8 @@ export default function App() {
                 ? '默认工作目录是项目内的 workspace/work. 只提供列目录, 读取, 新建和覆盖保存; 不提供删除, 重命名或递归操作.'
                 : '当前目录在项目外: 可以读取和列目录; 写入或覆盖需要确认, 覆盖前自动生成 .bak 备份. 不提供删除.'}
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '300px 1fr' }, gap: 1.25, flex: 1, minHeight: 320 }}>
-              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', overflowY: 'auto', p: 0.75 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '300px 1fr' }, gap: 1.25, flex: 1, minHeight: 300, alignItems: 'stretch' }}>
+              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', overflowY: 'auto', p: 0.75, minHeight: 0 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ px: 1, fontFamily: 'ui-monospace, Consolas, monospace' }}>
                   /{workPath && workPath !== '.' ? workPath : ''}
                 </Typography>
@@ -1086,7 +1086,7 @@ export default function App() {
                   )}
                 </List>
               </Box>
-              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
                 <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 0.75, borderBottom: '1px solid #e3e8f0', gap: 1 }}>
                   <Typography variant="subtitle2" noWrap sx={{ flex: 1 }}>
                     {editorPath ? editorPath + ' · ' + fmtSize(editorSize) : '未打开文件'}
@@ -1106,7 +1106,7 @@ export default function App() {
                     </>
                   )}
                 </Stack>
-                <Box sx={{ flex: 1, minHeight: 0, position: 'relative' }} onContextMenu={(e) => { e.preventDefault(); setEditorMenu({ x: e.clientX, y: e.clientY }); }}>
+                <Box sx={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }} onContextMenu={(e) => { e.preventDefault(); setEditorMenu({ x: e.clientX, y: e.clientY }); }}>
                   <React.Suspense fallback={
                     <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#fff' }}>
                       <CircularProgress size={26} />

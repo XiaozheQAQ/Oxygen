@@ -212,9 +212,15 @@ fs.writeFileSync('F:/AI/training/Oxygen/workspace/tmp/ui_mui_chat.png', Buffer.f
 // --- work panel: Monaco editor, create/save file, context menu ---
 await evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const t = btns.find(b => (b.getAttribute('aria-label')||'').includes('本地文件') || (b.title||'').includes('本地文件')); if (t) t.click(); })()`);
 await sleep(1400); // allow lazy monaco chunk to load
-const work = await evaluate(`(() => ({ rows: document.querySelectorAll('.MuiListItemButton-root').length, editor: !!document.querySelector('.monaco-editor'), path: Array.from(document.querySelectorAll('.MuiTypography-root')).map(x=>x.textContent).find(t=>t && t.startsWith('/')) || '' }))()`);
+const work = await evaluate(`(() => {
+  const ed = document.querySelector('.monaco-editor');
+  const r = ed ? ed.getBoundingClientRect() : { height: 0, width: 0 };
+  return { rows: document.querySelectorAll('.MuiListItemButton-root').length,
+           editor: !!ed, editorH: Math.round(r.height), editorW: Math.round(r.width),
+           path: Array.from(document.querySelectorAll('.MuiTypography-root')).map(x=>x.textContent).find(t=>t && t.startsWith('/')) || '' };
+})()`);
 console.log('WORK', JSON.stringify(work));
-if (!work.editor) throw new Error('monaco editor missing');
+if (!work.editor || work.editorH < 150 || work.editorW < 300) throw new Error('monaco editor missing or collapsed: ' + JSON.stringify(work));
 
 // create a new file via mocked prompt, type into monaco, save
 evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const t = btns.find(b => b.textContent.includes('新建文件')); t.click(); })()`);
