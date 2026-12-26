@@ -910,3 +910,67 @@ details.raw pre { max-height: 180px; overflow: auto; background: var(--md-surfac
   }
   .ripple-wave { display: none; }
 }
+
+
+/* Multimodal: image attachments, lightbox, voice input & read-aloud */
+.composer { align-items: flex-end; gap: 4px; }
+.composer textarea { flex: 1 1 auto; width: auto; min-width: 0; }
+.composer-tool {
+  flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; margin-bottom: 2px;
+  color: #4a5a78; background: #f2f5fb;
+}
+.composer-tool:hover { background: #e6edf9; }
+.composer-tool.recording {
+  background: #fde7e9; color: #c5221f;
+  animation: micPulse 1s ease-in-out infinite;
+}
+.composer-tool.unsupported { opacity: .55; }
+.attach-tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px 8px; max-width: 820px; margin: 0 auto; width: 100%; }
+.attach-tray.hidden { display: none; }
+.attach-item {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  background: #ffffff; border: 1px solid #dde3ee; border-radius: 12px;
+  padding: 6px 8px; box-shadow: 0 1px 3px rgba(16,24,40,.08); max-width: 270px;
+}
+.attach-item img { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; background: #eef2f8; }
+.attach-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.attach-name { font-size: 12px; color: #23304a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.attach-status { font-size: 11px; color: #6b7a93; }
+.attach-status.err { color: #c5221f; }
+.attach-remove {
+  border: 0; background: transparent; color: #6b7a93; cursor: pointer;
+  width: 24px; height: 24px; border-radius: 50%; font-size: 17px; line-height: 1;
+}
+.attach-remove:hover { background: #f0f3f9; color: #23304a; }
+.composer-wrap.dragging .composer { outline: 2px dashed #0b57d0; outline-offset: 4px; }
+.msg-images { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.msg-image-btn { border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 10px; overflow: hidden; max-width: 210px; }
+.msg-image-btn img { display: block; max-width: 210px; max-height: 190px; object-fit: cover; border-radius: 10px; }
+.user-text { white-space: pre-wrap; word-break: break-word; }
+.msg-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.msg-tool-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid #dce2ee; background: #f7f9fd; color: #3c4a63;
+  border-radius: 999px; padding: 4px 11px; font-size: 12px; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.msg-tool-btn:hover { background: #eef3fc; }
+.msg-tool-btn.speaking { background: #e8f0fe; color: #0b57d0; border-color: #b9cdfb; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(12,16,24,.84);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px;
+}
+.lightbox.hidden { display: none; }
+.lightbox img { max-width: 92vw; max-height: 82vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.45); background: #fff; }
+.lightbox-cap { color: #eef3fb; font-size: 13px; max-width: 80vw; text-align: center; }
+.lightbox-close {
+  position: absolute; top: 18px; right: 22px; width: 40px; height: 40px;
+  border: 0; border-radius: 50%; background: rgba(255,255,255,.14);
+  color: #fff; font-size: 24px; line-height: 1; cursor: pointer;
+}
+@keyframes micPulse { 50% { box-shadow: 0 0 0 6px rgba(197,34,31,.12); } }
+@media (max-width: 640px) {
+  .attach-tray { padding: 0 8px 8px; }
+  .composer-tool { flex-basis: 36px; width: 36px; height: 36px; min-width: 36px; }
+}

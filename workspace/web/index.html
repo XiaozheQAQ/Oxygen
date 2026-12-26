@@ -52,7 +52,7 @@
       <div id="welcome" class="welcome">
         <div class="welcome-logo">O</div>
         <h2>今天想让我帮你做什么？</h2>
-        <p id="welcomeText">写文档、做表格、生成网页或游戏、联网查资料、写代码，直接说需求就好。</p>
+        <p id="welcomeText">写文档、做表格、生成网页或游戏、联网查资料、看懂图片文字或语音提问，直接说需求就好。</p>
         <div id="suggestions" class="suggestions"></div>
       </div>
       <div id="messages" class="messages" aria-live="polite"></div>
@@ -107,17 +107,30 @@
     </section>
 
     <footer class="composer-wrap" id="composerWrap">
+      <div id="attachTray" class="attach-tray hidden" aria-live="polite"></div>
       <form id="composer" class="composer md-card">
+        <button id="attachBtn" class="md-icon-button tonal ripple composer-tool" type="button" title="上传图片（支持粘贴 / 拖拽）" aria-label="上传图片">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm0 2v8l4.5-4.5 3.5 3.5 3-3 5 5V7H4zm3.5 4.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z" fill="currentColor"/></svg>
+        </button>
+        <button id="micBtn" class="md-icon-button tonal ripple composer-tool" type="button" title="语音输入" aria-label="语音输入">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 14a3 3 0 003-3V6a3 3 0 10-6 0v5a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z" fill="currentColor"/></svg>
+        </button>
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
         <textarea id="input" rows="1" placeholder="例如：帮我做一份第四季度工作总结 Word 文档..." autocomplete="off"></textarea>
         <button id="sendBtn" class="md-icon-button filled ripple" type="submit" aria-label="发送">
           <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3.4 20.4l17.45-7.48a1 1 0 000-1.84L3.4 3.6a1 1 0 00-1.4.92v5.3c0 .5.36.92.86.99L13 12 2.86 13.19a1 1 0 00-.86.99v5.3a1 1 0 001.4.92z" fill="currentColor"/></svg>
         </button>
       </form>
-      <div class="composer-hint"><span>Enter 发送 · Shift+Enter 换行 · 生成的文件会自动保存到本地</span><span id="busyHint"></span></div>
+      <div class="composer-hint"><span>Enter 发送 · Shift+Enter 换行 · 可粘贴/拖拽图片识别 · 麦克风语音输入</span><span id="busyHint"></span></div>
     </footer>
   </main>
 </div>
 <div id="toast" class="snackbar" role="status" aria-live="polite"></div>
+<div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="图片预览">
+  <button id="lightboxClose" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+  <img id="lightboxImg" alt="图片预览">
+  <div id="lightboxCap" class="lightbox-cap"></div>
+</div>
 <script src="/static/app.js"></script>
 </body>
 </html>

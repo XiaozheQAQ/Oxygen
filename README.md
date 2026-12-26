@@ -66,6 +66,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 
 - Material Design 3 界面，采用统一 C 端对话入口，不再要求用户切换办公 / 百科 / 搜索 / 编码 / 工作目录模式，也不要求选择输出类型；后端 `route_chat_mode` 根据自然语言自动路由到文件生成、联网搜索、编码或知识问答。生成期间聊天区使用即时滚动跟随最新内容，输入框高度按 24px 文本行阶梯平滑过渡（单行 44px，最多 160px 后内部滚动）。
 - 对话区：流式输出、Markdown 安全渲染、生成进度提示、文件下载卡片与联网来源卡片；短追问（如“游戏呢)”）会直接复用上一份文件。代码块从流式输出开始即带深色主题样式，左上角显示语言标签，右上角提供复制按钮（带成功/失败反馈）；历史消息同样适用。流式期间按动画帧节流重绘并禁用代码块入场动画重放，消除样式抽搐；完成后恢复一次性入场动画。
+- 多模态增强：输入框左侧提供图片与麦克风按钮，支持点击上传、粘贴（Ctrl+V）与拖拽图片（最多 4 张，单张 ≤12 MB，PNG/JPG/WEBP/GIF/BMP）；输入框上方显示缩略图与本地 OCR 识别进度（如“已识别 2 行文字”），发送后用户消息与历史记录保留可点击缩略图，点击打开灯箱预览并支持 Esc / 点击遮罩关闭。后端 `src/multimodal.py` 在本地执行中文/英文/代码截图 OCR，把识别文本与图片元数据注入提示词，同时保留用户原始消息文字；支持只发图片提问。每条助手回复附带“朗读”按钮（浏览器 `speechSynthesis`，中文语音，可随时停止），麦克风按钮使用 Web Speech API 进行中文语音输入（Chrome / Edge 体验最佳，不支持时给出明确提示）。所有图片与识别元数据仅保存在本机 `workspace/memory/uploads/`。
 - 本地文件入口：收在右上角文件夹按钮中，默认根目录为 `workspace/work`，支持列目录、读取、新建目录/文本文件、覆盖保存（确认后自动生成带时间戳的 `.bak-*` 备份）和下载；拒绝目录穿越、绝对路径和系统敏感根目录，不提供删除/重命名/递归操作。写入使用 UTF-8 字节以保持跨平台换行一致。
 - 模型选择：`Oxygen 4B 智能体版 Q8_0`（默认）、`Oxygen 4B 办公版 Q8_0`、`Oxygen 4B 小百科 Q8_0`、`Oxygen 1.7B 小百科 Q8_0`、`Qwen3-4B-Instruct-2507 原版 Q4_K_M`；切换会重启自带 llama-server 并保留对话上下文，选择写入 `workspace/memory/web_settings.json`。
 - 对话历史与持久记忆保存到 `workspace/memory/web_history.json`（最近 20 轮，含生成的文件卡片）；"新建对话"清空历史。
@@ -86,16 +87,23 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 - 游戏质量保障：生成 HTML 游戏时自动校验画布、主循环、键盘控制、食物、得分、结束与重开等要素，缺失项触发针对性修复重试；贪吃蛇请求重试后仍不完整时，自动切换到内置验证版贪吃蛇引擎（Canvas、方向键/WASD、计分与最高分、暂停、游戏结束与重开），保证可玩。
 - 办公 HTML：用户要求 CDN 时同样解析并强制注入已核验 CDN 标签；HTML 导出保留交互脚本、事件属性和 CDN，确保贪吃蛇等游戏可直接运行。
 
+### 多模态增强（图片识别 + 语音交互）
+
+- 后端 `src/multimodal.py`：POST `/api/uploads` 接收 base64 图片（校验真实格式、大小 ≤12 MB、像素数 ≤4000 万），保存到 `workspace/memory/uploads/`，调用 RapidOCR（onnxruntime CPU，离线）识别文字并生成摘要，元数据写入 `meta.json`；GET `/api/uploads/<file>` 只读提供已上传图片（阻止目录穿越，不暴露 `meta.json`）。`/api/chat` 新增 `attachments: [id]` 参数，后端把 OCR 结果与图片信息封装成 `multimodal_context`（上限 4200 字）拼接到提示词，并把用户原消息与附件元数据保存到对话历史；支持空文字只发图片。
+- 前端：`app.js` 新增图片选择 / 粘贴 / 拖拽、上传中 / 识别中 / 失败状态、缩略图托盘与移除、对话内缩略图、全屏灯箱、语音输入（`SpeechRecognition`，`zh-CN`，实时写入输入框）和朗读（`speechSynthesis`，逐条读取，支持停止）。样式采用 Material Design 3 风格并适配窄屏。
+- OCR 依赖已安装到 `workspace/cache/vendor`（不入库）；新环境可执行 `python -m pip install --target cache/vendor -r requirements-multimodal.txt`。未安装 OCR 时上传仍可用，界面会提示未能识别文字，不阻塞聊天。
+- 自动化测试：`tests/test_multimodal.py` 覆盖数据 URL 与格式校验、图片存储与本地 OCR、上下文与附件查询、恶意元数据清洗、路径穿越拦截、历史附件保留。真实端到端（`python tests/test_multimodal_e2e.py`，日志在 `workspace/logs/e2e_mm.log`，不入库）：上传“订单金额：1280 元 / 客户：星河科技”截图，OCR 识别 3 行文本，模型仅依据图片回答 `1280`，历史记录保留附件且用户原文未混入 OCR 上下文；浏览器 UI 验证（headless Chrome CDP）覆盖图片上传识别、对话缩略图、灯箱打开/关闭、语音输入写入输入框与朗读状态切换，全部通过。
+
 ### 智能体模型训练与评测
 
 `src/build_office_corpus.py` 用 4B 量化教师生成 179 条办公/编码/QA 指令，经 `office_tools.parse_spec` 校验通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条，按 127 训练 / 26 开发切分；`src/train_office.py` 混入 120 条通用回放，共 247 行训练，采用 NF4 QLoRA（r16，q/k/v/o，max_len 1536，batch 4，2 epoch 124 step）以缩短上下文避免主机内存换页。第 1 轮 dev NLL 0.3176，第 2 轮 0.3051 最优并保存；导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 流程，得到 `oxygen-4b-agent-Q8_0.gguf`（4.28 GB）。旧办公版模型与适配器继续保留，可在网页端切换。
 
-- 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_agent_web.py` 为需先启动 Web 服务的端到端回归。
+- 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_multimodal.py` 覆盖图片校验、OCR、多模态上下文与历史附件清洗；`test_agent_web.py` 与 `test_multimodal_e2e.py` 为需先启动 Web 服务的端到端回归。
 - 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_capacity.log`，不入库）：自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
 - 新增能力实测（`workspace/logs/verify_caps.log`）：联网搜索约 17.4 秒返回 5 个来源；Layui CDN 编码输出包含真实 jsDelivr 地址与脚本；办公模式生成 `login_1.html` 包含 Layui CDN、脚本和 `layui.use`；贪吃蛇 HTML 内联脚本通过 `node --check`。
-- 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录。
+- 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录；多模态 OCR 额外使用 RapidOCR 1.4.4 + onnxruntime + Pillow，记录在 `requirements-multimodal.txt`（同样安装到 `workspace/cache/vendor`，离线可用）。
 
-已知限制：智能体语料规模仍较小，HTML/ZIP 每类仅 4 条，长页面或复杂压缩包可能依赖格式重试；联网搜索依赖公开网络，搜索源为 DuckDuckGo/Bing 公共结果，速度与可用性受网络影响；PPT/Excel 暂不支持图表、图片和复杂公式；办公模式仅支持从零生成，不支持读取/修改用户已有 Office 文件（读取与文本编辑走“工作目录”模式）；自动判断文档类型依赖自然语言关键词与模型判断，复杂多文件任务可能依赖一次格式重试；Web 对话记忆与 CLI 的 `chat_memory.json` 分开存放。
+已知限制：智能体语料规模仍较小，HTML/ZIP 每类仅 4 条，长页面或复杂压缩包可能依赖格式重试；联网搜索依赖公开网络，搜索源为 DuckDuckGo/Bing 公共结果，速度与可用性受网络影响；PPT/Excel 暂不支持图表、图片和复杂公式；办公模式仅支持从零生成，不支持读取/修改用户已有 Office 文件（读取与文本编辑走“工作目录”模式）；自动判断文档类型依赖自然语言关键词与模型判断，复杂多文件任务可能依赖一次格式重试；Web 对话记忆与 CLI 的 `chat_memory.json` 分开存放；图片理解基于本地 OCR（适合截图、代码、报错、文档文字），非文字照片仅提供尺寸、主色调等基础信息；语音识别依赖浏览器 Web Speech 服务与麦克风权限，语音朗读依赖系统语音包，离线时可能不可用。
 
 ## 命令行小百科全书对话
 
@@ -193,8 +201,11 @@ F:/AI/llama.cpp/bin/llama-quantize.exe exports/oxygen4b_agent/gguf/oxygen-4b-age
 # 6. 自动化测试与 Web Agent (默认 http://127.0.0.1:8765)
 python -B -m unittest discover -s tests -v
 cd .. && chat.bat
-# 另开终端执行端到端回归
+# 另开终端执行端到端回归（办公/搜索/编码 + 多模态）
 cd workspace && python -B tests/test_agent_web.py
+python -B tests/test_multimodal_e2e.py
+# 多模态单元测试（无需服务）
+python -B -m unittest tests.test_multimodal -v
 ```
 
 资源限制器 `src/limited.py` 使用 Windows Job Object 将进程树提交内存限制在 32 GB，并在整机内存达到 31 GB 或项目目录达到 80 GB 时终止任务。4B 训练与导出阶段因主机基线内存较高，采用直接运行并人工监控内存/显存；作业提交内存观测峰值约 21.4 GB，显存峰值 4.3 GB，项目磁盘占用约 32 GB，均低于 32 GB 内存与 100 GB 磁盘上限。v1 的 1.7B 训练与评测全部经 `limited.py` 运行，记录在 `workspace/logs/resources.jsonl`。

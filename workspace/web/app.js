@@ -227,7 +227,7 @@ function updateHeader() {
   els.modeTitle.textContent = 'Oxygen 智能助手';
   els.modeSub.textContent = '办公、联网搜索、编程与知识问答，一句话完成';
   els.input.placeholder = '描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结...';
-  els.welcomeText.textContent = '写文档、做表格、生成网页或游戏、联网查资料、写代码，直接说需求就好。';
+  els.welcomeText.textContent = '写文档、做表格、生成网页或游戏、联网查资料、看懂图片文字或语音提问，直接说需求就好。';
 }
 
 function setMode(mode) {
@@ -384,7 +384,13 @@ function appendStaticMessage(msg) {
   wrap.appendChild(makeAvatar(msg.role));
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  if (msg.role === 'user') bubble.textContent = msg.content;
+  if (msg.role === 'user') {
+    if (msg.attachments && msg.attachments.length) bubble.insertAdjacentHTML('beforeend', attachmentsHTML(msg.attachments));
+    const userText = document.createElement('div');
+    userText.className = 'user-text';
+    userText.textContent = msg.content;
+    bubble.appendChild(userText);
+  }
   else bubble.innerHTML = renderMarkdown(msg.content);
   if (msg.role === 'assistant' && msg.files && msg.files.length) {
     bubble.insertAdjacentHTML('beforeend', fileCardsHTML(msg.files));
@@ -393,6 +399,7 @@ function appendStaticMessage(msg) {
     bubble.insertAdjacentHTML('beforeend', sourcesHTML(msg.sources));
   }
   if (msg.role === 'assistant' && msg.kind === 'error') bubble.classList.add('error-text');
+  if (msg.role === 'assistant' && msg.content) addAssistantTools(bubble, msg.content);
   wrap.appendChild(bubble);
   els.messages.appendChild(wrap);
   return bubble;
@@ -521,15 +528,22 @@ async function refreshHistoryQuiet() {
 async function sendMessage() {
   if (state.busy) return;
   const text = els.input.value.trim();
-  if (!text) return;
+  if (state.pendingUploads > 0 || state.attachments.some(a => a.status === 'analyzing')) {
+    toast('图片正在识别中，请稍候...');
+    return;
+  }
+  const readyAtts = (state.attachments || []).filter(a => a.status === 'ready' && a.meta).map(a => a.meta);
+  if (!text && !readyAtts.length) return;
   if (!state.ready) { toast('模型尚未就绪：' + (state.error || '请稍候')); return; }
   // Unified C-end assistant: let the backend route to office/search/code/knowledge.
   const mode = 'auto';
+  const wireText = text || '请识别并说明图片内容。';
 
   // append user message to DOM
   els.welcome.style.display = 'none';
-  appendStaticMessage({ role: 'user', content: text });
+  appendStaticMessage({ role: 'user', content: wireText, attachments: readyAtts });
   els.input.value = '';
+  clearAttachments();
   autoSize();
   const stream = createAssistantStream();
 
@@ -597,7 +611,7 @@ async function sendMessage() {
 
   try {
     els.chat.classList.add('generating');
-    await streamChat({ message: text, mode }, handleEvent);
+    await streamChat({ message: wireText, mode, attachments: readyAtts.map(a => a.id) }, handleEvent);
   } catch (e) {
     errorMsg = errorMsg || e.message || '请求失败';
   } finally {
@@ -613,6 +627,7 @@ async function sendMessage() {
   stream.bubble.classList.remove('streaming');
   finalized = true;
   stream.bubble.innerHTML = renderMarkdown(finalContent);
+  if (!isError && finalContent) addAssistantTools(stream.bubble, finalContent);
   if (doneMsg && doneMsg.files && doneMsg.files.length) {
     stream.bubble.insertAdjacentHTML('beforeend', fileCardsHTML(doneMsg.files));
   }
@@ -914,5 +929,346 @@ async function boot() {
   }
   els.input.focus();
 }
+
+
+/* ------------------------- Multimodal: images + voice ------------------------- */
+const MAX_ATTACH = 4;
+const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
+const SPEAK_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M3 10v4h4l5 4V6L7 10H3zm13.5 2a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4zM14 3.2v2.1a7 7 0 010 13.4v2.1a9 9 0 000-17.6z" fill="currentColor"/></svg>';
+const mmEls = {
+  attachBtn: document.querySelector('#attachBtn'),
+  micBtn: document.querySelector('#micBtn'),
+  imageInput: document.querySelector('#imageInput'),
+  tray: document.querySelector('#attachTray'),
+  lightbox: document.querySelector('#lightbox'),
+  lightboxImg: document.querySelector('#lightboxImg'),
+  lightboxCap: document.querySelector('#lightboxCap'),
+  lightboxClose: document.querySelector('#lightboxClose'),
+  composerWrap: document.querySelector('#composerWrap'),
+};
+state.attachments = state.attachments || [];
+state.pendingUploads = state.pendingUploads || 0;
+state.listening = false;
+state.rec = null;
+state.speakingBtn = null;
+state.voiceBase = '';
+
+function attachmentsHTML(list) {
+  if (!Array.isArray(list) || !list.length) return '';
+  return '<div class="msg-images">' + list.map((a) => {
+    if (!a || !a.url) return '';
+    return '<button class="msg-image-btn" type="button" data-full="' + esc(a.url) + '" data-name="' + esc(a.name || '图片') + '" title="点击查看大图">' +
+      '<img src="' + esc(a.url) + '" alt="' + esc(a.name || '图片') + '" loading="lazy"></button>';
+  }).join('') + '</div>';
+}
+
+function renderAttachTray() {
+  if (!mmEls.tray) return;
+  if (!state.attachments.length) {
+    mmEls.tray.classList.add('hidden');
+    mmEls.tray.innerHTML = '';
+    return;
+  }
+  mmEls.tray.classList.remove('hidden');
+  mmEls.tray.innerHTML = state.attachments.map((a) => {
+    let status = '正在识别文字...';
+    if (a.status === 'ready') {
+      const n = a.meta && a.meta.ocr_lines ? a.meta.ocr_lines : 0;
+      status = n ? ('已识别 ' + n + ' 行文字') : '图片已就绪';
+    } else if (a.status === 'error') {
+      status = '识别失败：' + (a.error || '请移除后重试');
+    }
+    return '<div class="attach-item ' + esc(a.status) + '">' +
+      '<img src="' + esc(a.preview) + '" alt="">' +
+      '<div class="attach-info"><span class="attach-name">' + esc(a.name) + '</span>' +
+      '<span class="attach-status ' + (a.status === 'error' ? 'err' : '') + '">' + esc(status) + '</span></div>' +
+      '<button class="attach-remove" type="button" data-key="' + esc(a.key) + '" aria-label="移除图片" title="移除">×</button></div>';
+  }).join('');
+}
+
+function clearAttachments() {
+  for (const a of state.attachments) {
+    if (a.preview && String(a.preview).startsWith('blob:')) {
+      try { URL.revokeObjectURL(a.preview); } catch (e) {}
+    }
+  }
+  state.attachments = [];
+  renderAttachTray();
+}
+
+function removeAttachment(key) {
+  const idx = state.attachments.findIndex(a => a.key === key);
+  if (idx < 0) return;
+  const a = state.attachments[idx];
+  if (a.preview && String(a.preview).startsWith('blob:')) {
+    try { URL.revokeObjectURL(a.preview); } catch (e) {}
+  }
+  state.attachments.splice(idx, 1);
+  renderAttachTray();
+}
+
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ''));
+    r.onerror = () => reject(new Error('读取图片失败'));
+    r.readAsDataURL(file);
+  });
+}
+
+async function uploadImage(file, item) {
+  try {
+    const dataUrl = await fileToDataURL(file);
+    const resp = await fetch('/api/uploads', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: file.name || '图片', data_url: dataUrl }),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok || !data.ok) throw new Error(data.error || '上传失败');
+    item.id = data.item.id;
+    item.meta = data.item;
+    item.status = 'ready';
+    if (item.preview && String(item.preview).startsWith('blob:')) {
+      try { URL.revokeObjectURL(item.preview); } catch (e) {}
+    }
+    item.preview = data.item.url;
+  } catch (e) {
+    item.status = 'error';
+    item.error = e.message || '识别失败';
+    toast('图片识别失败：' + item.error, 3600);
+  } finally {
+    state.pendingUploads = Math.max(0, state.pendingUploads - 1);
+    renderAttachTray();
+  }
+}
+
+function addImageFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f && /^image\//i.test(f.type || ''));
+  if (!files.length) { toast('请选择图片文件（PNG / JPG / WEBP / GIF / BMP）'); return; }
+  let added = 0;
+  for (const file of files) {
+    if (state.attachments.length >= MAX_ATTACH) { toast('最多同时上传 ' + MAX_ATTACH + ' 张图片'); break; }
+    if (file.size > MAX_IMAGE_BYTES) { toast('单张图片不能超过 12 MB：' + file.name); continue; }
+    const item = {
+      key: 'att_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      name: file.name || '图片',
+      preview: URL.createObjectURL(file),
+      status: 'analyzing', id: '', meta: null, error: '',
+    };
+    state.attachments.push(item);
+    state.pendingUploads += 1;
+    added += 1;
+    uploadImage(file, item);
+  }
+  if (added) renderAttachTray();
+}
+
+function openLightbox(src, caption) {
+  if (!mmEls.lightbox || !src) return;
+  mmEls.lightboxImg.src = src;
+  mmEls.lightboxCap.textContent = caption || '';
+  mmEls.lightbox.classList.remove('hidden');
+}
+
+function closeLightbox() {
+  if (!mmEls.lightbox) return;
+  mmEls.lightbox.classList.add('hidden');
+  mmEls.lightboxImg.removeAttribute('src');
+}
+
+function addAssistantTools(bubble, text) {
+  if (!bubble || !text) return;
+  if (bubble.querySelector('.msg-tools')) return;
+  const tools = document.createElement('div');
+  tools.className = 'msg-tools';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'msg-tool-btn speak-btn ripple';
+  btn.title = '朗读这条回复';
+  btn.innerHTML = SPEAK_ICON + '<span>朗读</span>';
+  btn.addEventListener('click', () => toggleSpeak(text, btn));
+  tools.appendChild(btn);
+  bubble.appendChild(tools);
+}
+
+function plainForSpeech(src) {
+  return String(src || '')
+    .replace(/```[\s\S]*?```/g, ' 代码块已省略。 ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/[*_>#|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 1600);
+}
+
+function resetSpeakBtn(btn) {
+  if (!btn) return;
+  btn.classList.remove('speaking');
+  const span = btn.querySelector('span');
+  if (span) span.textContent = '朗读';
+  btn.title = '朗读这条回复';
+}
+
+function toggleSpeak(text, btn) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    toast('当前浏览器不支持语音朗读');
+    return;
+  }
+  const synth = window.speechSynthesis;
+  if (state.speakingBtn === btn && (synth.speaking || synth.pending)) {
+    synth.cancel();
+    resetSpeakBtn(btn);
+    state.speakingBtn = null;
+    return;
+  }
+  if (state.speakingBtn && state.speakingBtn !== btn) resetSpeakBtn(state.speakingBtn);
+  const plain = plainForSpeech(text);
+  if (!plain) { toast('没有可朗读的内容'); return; }
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(plain);
+  u.lang = 'zh-CN';
+  u.rate = 1.05;
+  u.pitch = 1;
+  try {
+    const voices = synth.getVoices ? synth.getVoices() : [];
+    const zh = voices.find(v => /^zh([-_]|$)/i.test(v.lang || '') && /xiaoxiao|yunxi|huihui|yaoyao|microsoft/i.test(v.name || '')) ||
+               voices.find(v => /^zh([-_]|$)/i.test(v.lang || ''));
+    if (zh) u.voice = zh;
+  } catch (e) {}
+  const reset = () => {
+    resetSpeakBtn(btn);
+    if (state.speakingBtn === btn) state.speakingBtn = null;
+  };
+  u.onend = reset;
+  u.onerror = reset;
+  state.speakingBtn = btn;
+  btn.classList.add('speaking');
+  btn.title = '停止朗读';
+  const span = btn.querySelector('span');
+  if (span) span.textContent = '停止';
+  synth.speak(u);
+}
+
+function bindVoiceInput() {
+  if (!mmEls.micBtn) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    mmEls.micBtn.classList.add('unsupported');
+    mmEls.micBtn.title = '当前浏览器不支持语音输入（建议 Chrome / Edge）';
+  }
+  mmEls.micBtn.addEventListener('click', () => {
+    if (!SR) { toast('当前浏览器不支持语音识别，请使用 Chrome 或 Edge'); return; }
+    if (state.listening && state.rec) {
+      try { state.rec.stop(); } catch (e) {}
+      return;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = 'zh-CN';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      state.voiceBase = els.input.value ? (els.input.value.replace(/\s+$/, '') + ' ') : '';
+      rec.onstart = () => {
+        state.listening = true;
+        mmEls.micBtn.classList.add('recording');
+        mmEls.micBtn.title = '点击停止语音输入';
+      };
+      rec.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        els.input.value = (state.voiceBase + transcript).trimStart();
+        autoSize();
+      };
+      rec.onerror = (event) => {
+        const code = event && event.error;
+        if (code !== 'aborted') {
+          const msg = code === 'not-allowed' ? '麦克风权限被拒绝，请在浏览器地址栏允许麦克风' :
+                      code === 'no-speech' ? '没有听到语音，请再试一次' : '语音识别失败';
+          toast(msg);
+        }
+      };
+      rec.onend = () => {
+        state.listening = false;
+        state.rec = null;
+        mmEls.micBtn.classList.remove('recording');
+        mmEls.micBtn.title = '语音输入';
+        els.input.focus();
+      };
+      state.rec = rec;
+      rec.start();
+      toast('正在聆听，请说话...', 1800);
+    } catch (e) {
+      toast('无法启动语音输入：' + (e.message || '请检查麦克风'));
+    }
+  });
+}
+
+function initMultimodal() {
+  if (mmEls.attachBtn && mmEls.imageInput) {
+    mmEls.attachBtn.addEventListener('click', () => mmEls.imageInput.click());
+    mmEls.imageInput.addEventListener('change', () => {
+      addImageFiles(mmEls.imageInput.files);
+      mmEls.imageInput.value = '';
+    });
+  }
+  if (mmEls.tray) {
+    mmEls.tray.addEventListener('click', (e) => {
+      const btn = e.target.closest('.attach-remove');
+      if (btn) removeAttachment(btn.dataset.key || '');
+    });
+  }
+  if (els.input) {
+    els.input.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      const files = [];
+      for (const it of items) {
+        if (it.kind === 'file' && /^image\//i.test(it.type || '')) {
+          const f = it.getAsFile();
+          if (f) files.push(f);
+        }
+      }
+      if (files.length) {
+        e.preventDefault();
+        addImageFiles(files);
+      }
+    });
+  }
+  if (mmEls.composerWrap) {
+    mmEls.composerWrap.addEventListener('dragover', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+        mmEls.composerWrap.classList.add('dragging');
+      }
+    });
+    mmEls.composerWrap.addEventListener('dragleave', () => mmEls.composerWrap.classList.remove('dragging'));
+    mmEls.composerWrap.addEventListener('drop', (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+      if (Array.from(e.dataTransfer.types || []).includes('Files')) {
+        e.preventDefault();
+        mmEls.composerWrap.classList.remove('dragging');
+        addImageFiles(e.dataTransfer.files);
+      }
+    });
+  }
+  if (els.messages) {
+    els.messages.addEventListener('click', (e) => {
+      const btn = e.target.closest('.msg-image-btn');
+      if (btn) openLightbox(btn.dataset.full || '', btn.dataset.name || '图片');
+    });
+  }
+  if (mmEls.lightboxClose) mmEls.lightboxClose.addEventListener('click', closeLightbox);
+  if (mmEls.lightbox) {
+    mmEls.lightbox.addEventListener('click', (e) => { if (e.target === mmEls.lightbox) closeLightbox(); });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+  bindVoiceInput();
+}
+
+initMultimodal();
 
 boot();

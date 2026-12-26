@@ -35,6 +35,7 @@ sys.path.insert(0, str(WORK / "src"))
 from chat import Server, load_tokenizer, SYS_PROMPT as ENCY_PROMPT
 import office_tools as OT
 import web_tools as WT
+import multimodal as MM
 
 WEB_DIR = WORK / "web"
 OUTPUT_DIR = WORK / "outputs"
@@ -205,6 +206,11 @@ def sanitize_history(messages):
         if role not in ("user", "assistant") or not isinstance(content, str) or not content.strip():
             continue
         item = dict(role=role, content=content[:12000] if role == "assistant" else content[:8000])
+        attachments = m.get("attachments")
+        if role == "user" and isinstance(attachments, list):
+            clean_atts = MM.clean_attachments(attachments)
+            if clean_atts:
+                item["attachments"] = clean_atts
         files = m.get("files")
         if role == "assistant" and isinstance(files, list):
             clean_files = []
@@ -695,17 +701,31 @@ class AppState:
         emit("error", {"message": message})
 
     def handle_chat(self, body, emit):
-        message = (body.get("message") or "").strip()
+        raw_message = (body.get("message") or "").strip()
+        attachments = MM.attachments_by_ids(body.get("attachments"))
+        message = raw_message
+        self._turn_display = None
+        self._turn_attachments = None
         requested_mode = body.get("mode")
         mode = requested_mode if requested_mode in ("auto", "office", "encyclopedia", "code", "search") else "auto"
         office_type = body.get("office_type") if body.get("office_type") in (
             "auto", "docx", "pptx", "xlsx", "md", "html", "zip") else "auto"
-        if not message:
+        if not message and not attachments:
             raise ValueError("消息不能为空")
-        if len(message) > 4000:
+        if len(raw_message) > 4000:
             raise ValueError("消息过长, 请控制在 4000 字以内")
+        if not message:
+            message = "请识别并说明这张图片的内容。"
+        if attachments:
+            mm_ctx = MM.multimodal_context(attachments)
+            self._turn_display = message
+            self._turn_attachments = attachments
+            message = (message + "\n\n" + mm_ctx).strip()
+            if len(message) > 12000:
+                message = message[:12000]
+        route_text = raw_message or "图片识别"
         if mode == "auto":
-            mode = route_chat_mode(message)
+            mode = route_chat_mode(route_text)
         with self.lock:
             if not self.ready:
                 raise RuntimeError("模型服务尚未就绪: " + (self.last_error or "启动失败"))
@@ -728,7 +748,13 @@ class AppState:
             msg["files"] = files
         if sources:
             msg["sources"] = WT.compact_sources(sources)
-        self.history.append(dict(role="user", content=user_text))
+        user_msg = dict(role="user", content=getattr(self, "_turn_display", None) or user_text)
+        pending_atts = getattr(self, "_turn_attachments", None)
+        if pending_atts:
+            user_msg["attachments"] = MM.clean_attachments(pending_atts)
+        self._turn_display = None
+        self._turn_attachments = None
+        self.history.append(user_msg)
         self.history.append(msg)
         self.save_history()
 
@@ -1153,7 +1179,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _read_json(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n <= 0 or n > 100000:
+        if n <= 0 or n > 20_000_000:
             raise ValueError("invalid body")
         return json.loads(self.rfile.read(n).decode("utf8"))
 
@@ -1210,6 +1236,13 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(dict(error=str(exc)), 404); return
                 except (ValueError, PermissionError) as exc:
                     self._json(dict(error=str(exc)), 400); return
+            if path.startswith("/api/uploads/"):
+                fname = urllib.parse.unquote(path[len("/api/uploads/"):])
+                fp = MM.upload_path(fname)
+                if fp is None:
+                    self.send_error(404); return
+                self._serve_file(fp, mimetypes.guess_type(fp.name)[0] or "application/octet-stream")
+                return
             if path == "/api/health":
                 self._json(dict(status="ok" if state.ready else "loading", error=state.last_error)); return
             if path == "/favicon.ico":
@@ -1234,6 +1267,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/chat":
                 self._chat(state, body)
+                return
+            if path == "/api/uploads":
+                try:
+                    item = MM.save_image_data_url(body.get("data_url"), body.get("name") or "")
+                    self._json(dict(ok=True, item=item))
+                except Exception as exc:
+                    self._json(dict(ok=False, error=str(exc)), 400)
                 return
             if path == "/api/model":
                 key = str(body.get("key") or "")
@@ -1287,7 +1327,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _chat(self, state, body):
         message = str(body.get("message") or "").strip()
-        if not message:
+        if not message and not body.get("attachments"):
             self._json(dict(error="消息不能为空"), 400); return
         self._sse_start()
         closed = threading.Event()
