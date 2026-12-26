@@ -423,9 +423,9 @@ export default function App() {
     return statsMetaText(doneMsg.kind, finalEvent.stats, doneMsg);
   };
 
-  const sendMessage = useCallback(async () => {
+  const sendMessage = useCallback(async (promptOverride) => {
     if (busyRef.current) return;
-    const text = input.trim();
+    const text = (typeof promptOverride === 'string' ? promptOverride : input).trim();
     if (atts.some((a) => a.status === 'analyzing')) { showToast('图片正在识别中，请稍候...'); return; }
     const readyAtts = atts.filter((a) => a.status === 'ready' && a.meta);
     if (!text && !readyAtts.length) return;
@@ -716,7 +716,7 @@ export default function App() {
             startIcon={<AddRoundedIcon />}
             onClick={resetConversation}
             disabled={busy}
-            sx={{ py: 1.1, borderRadius: 3, boxShadow: '0 6px 16px rgba(11,87,208,.25)' }}
+            sx={{ py: 0.95, borderRadius: '12px', fontSize: 14, boxShadow: '0 4px 12px rgba(11,87,208,.22)', '&:hover': { boxShadow: '0 6px 16px rgba(11,87,208,.28)' } }}
           >
             新建对话
           </Button>
@@ -734,23 +734,29 @@ export default function App() {
               key={m.key}
               selected={m.key === current}
               onClick={() => selectModel(m.key)}
-              sx={{ borderRadius: 2.5, mb: 0.5, alignItems: 'flex-start', py: 1 }}
+              sx={{
+                borderRadius: '10px', mb: 0.5, py: 0.8, px: 1.2, alignItems: 'center',
+                '&.Mui-selected': { bgcolor: '#e3edff' },
+                '&.Mui-selected:hover': { bgcolor: '#dbe8ff' },
+              }}
             >
-              <ListItemIcon sx={{ minWidth: 34, mt: 0.25 }}>
+              <ListItemIcon sx={{ minWidth: 30 }}>
                 {m.key === current
-                  ? <CheckRoundedIcon color="primary" fontSize="small" />
-                  : <SmartToyRoundedIcon sx={{ color: '#9aa7bb' }} fontSize="small" />}
+                  ? <CheckRoundedIcon color="primary" sx={{ fontSize: 18 }} />
+                  : <SmartToyRoundedIcon sx={{ color: '#9aa7bb', fontSize: 18 }} />}
               </ListItemIcon>
               <ListItemText
-                primary={<Typography variant="subtitle2" sx={{ fontSize: 13 }}>{m.name}</Typography>}
+                sx={{ my: 0, minWidth: 0 }}
+                primary={<Typography variant="subtitle2" noWrap sx={{ fontSize: 12.8, fontWeight: 600 }}>{m.name}</Typography>}
                 secondary={
-                  <Stack direction="row" spacing={0.5} sx={{ mt: 0.4, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Chip label={m.badge || '模型'} size="small" sx={{ height: 18, fontSize: 10, bgcolor: '#e8f0fe', color: '#0b57d0' }} />
-                    <Typography component="span" variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 150 }}>
+                  <Stack direction="row" spacing={0.6} sx={{ mt: 0.25, alignItems: 'center', minWidth: 0 }}>
+                    <Chip label={m.badge || '模型'} size="small" sx={{ height: 17, fontSize: 9.5, borderRadius: '5px', bgcolor: '#e8f0fe', color: '#0b57d0', flexShrink: 0 }} />
+                    <Typography component="span" variant="caption" color="text.secondary" noWrap sx={{ fontSize: 11, minWidth: 0 }}>
                       {m.desc || ''}
                     </Typography>
                   </Stack>
                 }
+                secondaryTypographyProps={{ component: 'div' }}
               />
             </ListItemButton>
           ))}
@@ -797,12 +803,12 @@ export default function App() {
               </IconButton>
             </Tooltip>
             <Chip
-              icon={<SmartToyRoundedIcon sx={{ fontSize: 15 }} />}
+              icon={<SmartToyRoundedIcon sx={{ fontSize: 14 }} />}
               label={currentModelName}
               size="small"
-              sx={{ bgcolor: '#e8f0fe', color: '#0b57d0', maxWidth: 220 }}
+              sx={{ bgcolor: '#e8f0fe', color: '#0b57d0', maxWidth: 210, height: 26, borderRadius: '8px', fontSize: 11.5, '& .MuiChip-label': { overflow: 'hidden', textOverflow: 'ellipsis' } }}
             />
-            <Chip label={'上下文 ' + (ctx || '--')} size="small" variant="outlined" sx={{ borderColor: '#c9d7f2', color: '#3c5fa8' }} />
+            <Chip label={'上下文 ' + (ctx || '--')} size="small" variant="outlined" sx={{ borderColor: '#c9d7f2', color: '#3c5fa8', height: 26, borderRadius: '8px', fontSize: 11.5 }} />
           </Toolbar>
           {busy && <LinearProgress sx={{ height: 2 }} />}
         </AppBar>
@@ -815,25 +821,25 @@ export default function App() {
                 {!hasHistory && (
                   <Fade in>
                     <Stack alignItems="center" sx={{ pt: { xs: 4, md: 8 }, textAlign: 'center' }}>
-                      <Avatar sx={{ width: 64, height: 64, bgcolor: 'primary.main', fontSize: 30, fontWeight: 800, mb: 2, boxShadow: '0 10px 30px rgba(11,87,208,.35)' }}>O</Avatar>
-                      <Typography variant="h5" sx={{ mb: 1 }}>今天想让我帮你做什么？</Typography>
-                      <Typography color="text.secondary" sx={{ mb: 4, maxWidth: 520 }}>
+                      <Avatar sx={{ width: 56, height: 56, bgcolor: 'primary.main', fontSize: 26, fontWeight: 800, mb: 2, boxShadow: '0 8px 22px rgba(11,87,208,.28)' }}>O</Avatar>
+                      <Typography variant="h5" sx={{ mb: 0.75, fontSize: 22 }}>今天想让我帮你做什么？</Typography>
+                      <Typography color="text.secondary" sx={{ mb: 3.5, maxWidth: 520, fontSize: 14 }}>
                         写文档、做表格、生成网页或游戏、联网查资料、看懂图片文字或语音提问，直接说需求就好。
                       </Typography>
-                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.5, width: '100%', maxWidth: 760 }}>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: 1.25, width: '100%', maxWidth: 780 }}>
                         {SUGGESTIONS.map((s) => (
                           <Card
                             key={s.title}
                             variant="outlined"
-                            sx={{ borderColor: '#e3e8f0', borderRadius: 3, '&:hover': { boxShadow: '0 8px 24px rgba(16,36,80,.10)', borderColor: '#c9d7f2' }, transition: 'box-shadow .2s' }}
+                            sx={{ borderColor: '#e3e8f0', borderRadius: '14px', bgcolor: '#fff', '&:hover': { boxShadow: '0 6px 18px rgba(16,36,80,.09)', borderColor: '#c9d7f2', transform: 'translateY(-1px)' }, transition: 'box-shadow .18s, transform .18s, border-color .18s' }}
                           >
                             <CardActionArea
-                              onClick={() => { if (busyRef.current) { showToast('正在生成中，请稍候'); return; } setInput(s.prompt); setTimeout(() => inputRef.current && inputRef.current.focus(), 0); }}
+                              onClick={() => { if (busyRef.current) { showToast('正在生成中，请稍候'); return; } void sendMessage(s.prompt); }}
                               sx={{ p: 1.25, height: '100%' }}
                             >
-                              <Chip label={s.tag} size="small" sx={{ height: 20, fontSize: 11, bgcolor: '#e8f0fe', color: '#0b57d0', mb: 1 }} />
-                              <Typography variant="subtitle2" sx={{ fontSize: 13.5 }}>{s.title}</Typography>
-                              <Typography variant="caption" color="text.secondary">{s.sub}</Typography>
+                              <Chip label={s.tag} size="small" sx={{ height: 18, fontSize: 10, borderRadius: '5px', bgcolor: '#e8f0fe', color: '#0b57d0', mb: 0.8 }} />
+                              <Typography variant="subtitle2" sx={{ fontSize: 13 }}>{s.title}</Typography>
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: 11.5, display: 'block', mt: 0.25 }}>{s.sub}</Typography>
                             </CardActionArea>
                           </Card>
                         ))}
@@ -854,7 +860,7 @@ export default function App() {
                 <Collapse in={atts.length > 0}>
                   <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap' }}>
                     {atts.map((a) => (
-                      <Box key={a.key} sx={{ position: 'relative', width: 92, height: 92, borderRadius: 2.5, overflow: 'hidden', border: '1px solid #e3e8f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(16,24,40,.08)' }}>
+                      <Box key={a.key} sx={{ position: 'relative', width: 86, height: 86, borderRadius: '12px', overflow: 'hidden', border: '1px solid #e3e8f0', bgcolor: '#fff', boxShadow: '0 2px 8px rgba(16,24,40,.07)' }}>
                         <img src={a.preview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: a.status === 'error' ? 0.4 : 1 }} />
                         {a.status === 'analyzing' && (
                           <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(255,255,255,.55)' }}>
@@ -882,7 +888,7 @@ export default function App() {
                   </Stack>
                 </Collapse>
 
-                <Box sx={{ bgcolor: '#fff', borderRadius: 5, border: '1px solid #e3e8f0', boxShadow: '0 8px 28px rgba(16,36,80,.10)', px: 1.2, py: 0.9 }}>
+                <Box sx={{ bgcolor: '#fff', borderRadius: '18px', border: '1px solid #dfe5ef', boxShadow: '0 4px 18px rgba(16,36,80,.08)', px: 1.25, py: 0.75 }}>
                   <TextField
                     fullWidth
                     multiline
@@ -895,38 +901,38 @@ export default function App() {
                     onPaste={onPaste}
                     placeholder="描述你想完成的任务，例如：做一个贪吃蛇游戏或季度工作总结..."
                     variant="standard"
-                    sx={{ px: 1.5, '& .MuiInput-underline:before, & .MuiInput-underline:after': { display: 'none' }, '& .MuiInputBase-input': { fontSize: 15, py: 1.1 } }}
+                    sx={{ px: 1.25, '& .MuiInput-underline:before, & .MuiInput-underline:after': { display: 'none' }, '& .MuiInputBase-input': { fontSize: 14.5, py: 0.9, lineHeight: 1.6 } }}
                   />
-                  <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.4 }}>
+                  <Stack direction="row" alignItems="center" spacing={0.25} sx={{ mt: 0.1, minHeight: 36 }}>
                     <Tooltip title="上传图片（支持粘贴 / 拖拽）">
                       <span>
-                        <IconButton component="span" onClick={() => fileInputRef.current && fileInputRef.current.click()} sx={{ color: 'text.secondary' }}>
-                          <ImageOutlinedIcon />
+                        <IconButton component="span" onClick={() => fileInputRef.current && fileInputRef.current.click()} sx={{ width: 34, height: 34, color: 'text.secondary' }}>
+                          <ImageOutlinedIcon sx={{ fontSize: 19 }} />
                         </IconButton>
                       </span>
                     </Tooltip>
                     <Tooltip title={listening ? '点击停止语音输入' : '语音输入'}>
                       <IconButton
                         onClick={toggleMic}
-                        sx={listening ? { color: '#c5221f', bgcolor: '#fde7e9', animation: 'micPulse 1s ease-in-out infinite' } : { color: 'text.secondary' }}
+                        sx={listening ? { width: 34, height: 34, color: '#c5221f', bgcolor: '#fde7e9', animation: 'micPulse 1s ease-in-out infinite' } : { width: 34, height: 34, color: 'text.secondary' }}
                       >
-                        <MicIcon />
+                        <MicIcon sx={{ fontSize: 19 }} />
                       </IconButton>
                     </Tooltip>
-                    <Typography variant="caption" color="text.secondary" sx={{ flex: 1, pl: 1, display: { xs: 'none', md: 'block' } }}>
+                    <Typography variant="caption" sx={{ flex: 1, pl: 0.75, fontSize: 11.5, color: '#7c8aa0', display: { xs: 'none', md: 'block' } }}>
                       Enter 发送 · Shift+Enter 换行 · 可粘贴/拖拽图片识别 · 麦克风语音输入
                     </Typography>
                     <IconButton
                       onClick={() => void sendMessage()}
                       disabled={busy}
                       sx={{
-                        bgcolor: 'primary.main', color: '#fff', width: 44, height: 44,
-                        boxShadow: '0 6px 16px rgba(11,87,208,.35)',
+                        bgcolor: 'primary.main', color: '#fff', width: 38, height: 38, borderRadius: '11px',
+                        boxShadow: '0 4px 12px rgba(11,87,208,.28)',
                         '&:hover': { bgcolor: '#0946ab' },
                         '&.Mui-disabled': { bgcolor: '#c9d7f2', color: '#fff' },
                       }}
                     >
-                      <SendRoundedIcon />
+                      <SendRoundedIcon sx={{ fontSize: 19 }} />
                     </IconButton>
                   </Stack>
                 </Box>
@@ -965,7 +971,7 @@ export default function App() {
                 : '当前目录在项目外: 可以读取和列目录; 写入或覆盖需要确认, 覆盖前自动生成 .bak 备份. 不提供删除.'}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '300px 1fr' }, gap: 1.5, flex: 1, minHeight: 320 }}>
-              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: 3, overflowY: 'auto', p: 1 }}>
+              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', overflowY: 'auto', p: 1 }}>
                 <Typography variant="caption" color="text.secondary" sx={{ px: 1, fontFamily: 'ui-monospace, Consolas, monospace' }}>
                   /{workPath && workPath !== '.' ? workPath : ''}
                 </Typography>
@@ -1000,7 +1006,7 @@ export default function App() {
                   )}
                 </List>
               </Box>
-              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: 3, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+              <Box sx={{ bgcolor: '#fff', border: '1px solid #e3e8f0', borderRadius: '14px', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
                 <Stack direction="row" alignItems="center" sx={{ px: 2, py: 1, borderBottom: '1px solid #e3e8f0', gap: 1 }}>
                   <Typography variant="subtitle2" noWrap sx={{ flex: 1 }}>
                     {editorPath ? editorPath + ' · ' + fmtSize(editorSize) : '未打开文件'}
@@ -1088,12 +1094,12 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
       <Box sx={{ maxWidth: { xs: '88%', md: '76%' }, minWidth: 0 }}>
         <Box
           sx={{
-            px: 2, py: 1.4,
-            borderRadius: isUser ? '20px 20px 6px 20px' : '20px 20px 20px 6px',
+            px: 1.75, py: 1.1,
+            borderRadius: isUser ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
             bgcolor: isUser ? 'primary.main' : m.isError ? '#fdecea' : '#ffffff',
             color: isUser ? '#fff' : 'text.primary',
             border: isUser ? 'none' : '1px solid #e3e8f0',
-            boxShadow: '0 2px 10px rgba(16,36,80,.06)',
+            boxShadow: isUser ? '0 2px 8px rgba(11,87,208,.16)' : '0 1px 4px rgba(16,36,80,.05)',
           }}
         >
           {isUser ? (
@@ -1137,7 +1143,7 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
                 variant="outlined"
                 startIcon={isSpeaking ? <StopRoundedIcon /> : <VolumeUpRoundedIcon />}
                 onClick={() => onSpeak(speakId, m.text)}
-                sx={{ borderRadius: 999, fontSize: 12, py: 0.2, borderColor: isSpeaking ? '#0b57d0' : '#dce2ee', color: isSpeaking ? '#0b57d0' : '#3c4a63', bgcolor: isSpeaking ? '#e8f0fe' : 'inherit' }}
+                sx={{ borderRadius: '8px', fontSize: 11.5, py: 0.15, px: 1, borderColor: isSpeaking ? '#0b57d0' : '#dce2ee', color: isSpeaking ? '#0b57d0' : '#3c4a63', bgcolor: isSpeaking ? '#e8f0fe' : 'inherit' }}
               >
                 {isSpeaking ? '停止' : '朗读'}
               </Button>

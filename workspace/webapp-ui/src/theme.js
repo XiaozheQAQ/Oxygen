@@ -13,7 +13,7 @@ const theme = createTheme({
     text: { primary: '#1f2733', secondary: '#5b6b82' },
     divider: '#e3e8f0',
   },
-  shape: { borderRadius: 14 },
+  shape: { borderRadius: 12 },
   typography: {
     fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif',
     h5: { fontWeight: 700, letterSpacing: '-0.2px' },
@@ -36,7 +36,7 @@ const theme = createTheme({
     },
     MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
     MuiButton: {
-      styleOverrides: { root: { borderRadius: 12 } },
+      styleOverrides: { root: { borderRadius: 10 } },
     },
     MuiTextField: { defaultProps: { variant: 'outlined' } },
     MuiTooltip: { defaultProps: { arrow: true } },
