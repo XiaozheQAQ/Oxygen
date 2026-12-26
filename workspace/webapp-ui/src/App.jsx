@@ -433,6 +433,8 @@ export default function App() {
     const wireText = text || '请识别并说明图片内容。';
     const attMetas = readyAtts.map((a) => a.meta);
     clearAtts();
+    setInput('');
+    voiceBaseRef.current = '';
 
     const asstId = 'a' + Date.now();
     setMsgs((m) => [

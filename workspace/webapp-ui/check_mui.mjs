@@ -108,6 +108,9 @@ for (let i = 0; i < 240; i++) {
 }
 console.log('STREAM', JSON.stringify(streamed));
 if (!streamed.codeBlock || streamed.lang !== 'Python') throw new Error('code block render wrong: ' + JSON.stringify(streamed));
+const inputCleared = await evaluate(`document.querySelector('textarea').value`);
+console.log('INPUT_CLEARED', JSON.stringify(inputCleared));
+if (inputCleared !== '') throw new Error('composer was not cleared after send: ' + JSON.stringify(inputCleared));
 
 // copy button works (headless may deny clipboard; accept either feedback path)
 await evaluate(`document.querySelector('.code-copy').click()`);
