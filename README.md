@@ -91,7 +91,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 
 - 后端 `src/multimodal.py`：POST `/api/uploads` 接收 base64 图片（校验真实格式、大小 ≤12 MB、像素数 ≤4000 万），保存到 `workspace/memory/uploads/`，调用 RapidOCR（onnxruntime CPU，离线）识别文字并生成摘要，元数据写入 `meta.json`；GET `/api/uploads/<file>` 只读提供已上传图片（阻止目录穿越，不暴露 `meta.json`）。`/api/chat` 新增 `attachments: [id]` 参数，后端把 OCR 结果与图片信息封装成 `multimodal_context`（上限 4200 字）拼接到提示词，并把用户原消息与附件元数据保存到对话历史；支持空文字只发图片。
 - 前端：`app.js` 新增图片选择 / 粘贴 / 拖拽、上传中 / 识别中 / 失败状态、缩略图托盘与移除、对话内缩略图、全屏灯箱、语音输入（`SpeechRecognition`，`zh-CN`，实时写入输入框）和朗读（`speechSynthesis`，逐条读取，支持停止）。样式采用 Material Design 3 风格并适配窄屏。
-- OCR 依赖已安装到 `workspace/cache/vendor`（不入库）；新环境可执行 `python -m pip install --target cache/vendor -r requirements-multimodal.txt`。未安装 OCR 时上传仍可用，界面会提示未能识别文字，不阻塞聊天。
+- OCR 依赖已隔离安装到 `workspace/cache/ocr_vendor`（不入库）；新环境可执行 `python -m pip install --target cache/ocr_vendor -r requirements-multimodal.txt`。未安装 OCR 时上传仍可用，界面会提示未能识别文字，不阻塞聊天。
 - 自动化测试：`tests/test_multimodal.py` 覆盖数据 URL 与格式校验、图片存储与本地 OCR、上下文与附件查询、恶意元数据清洗、路径穿越拦截、历史附件保留。真实端到端（`python tests/test_multimodal_e2e.py`，日志在 `workspace/logs/e2e_mm.log`，不入库）：上传“订单金额：1280 元 / 客户：星河科技”截图，OCR 识别 3 行文本，模型仅依据图片回答 `1280`，历史记录保留附件且用户原文未混入 OCR 上下文；浏览器 UI 验证（headless Chrome CDP）覆盖图片上传识别、对话缩略图、灯箱打开/关闭、语音输入写入输入框与朗读状态切换，全部通过。
 
 ### 智能体模型训练与评测
@@ -101,9 +101,25 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 - 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_multimodal.py` 覆盖图片校验、OCR、多模态上下文与历史附件清洗；`test_agent_web.py` 与 `test_multimodal_e2e.py` 为需先启动 Web 服务的端到端回归。
 - 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_capacity.log`，不入库）：自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
 - 新增能力实测（`workspace/logs/verify_caps.log`）：联网搜索约 17.4 秒返回 5 个来源；Layui CDN 编码输出包含真实 jsDelivr 地址与脚本；办公模式生成 `login_1.html` 包含 Layui CDN、脚本和 `layui.use`；贪吃蛇 HTML 内联脚本通过 `node --check`。
-- 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录；多模态 OCR 额外使用 RapidOCR 1.4.4 + onnxruntime + Pillow，记录在 `requirements-multimodal.txt`（同样安装到 `workspace/cache/vendor`，离线可用）。
+- 依赖：python-docx 1.2.0、python-pptx 1.0.2、openpyxl 3.1.5、lxml 6.2.1 已安装到 `workspace/cache/vendor`，并在 `requirements.txt` 记录；多模态 OCR 额外使用 RapidOCR 1.4.4 + onnxruntime + Pillow，记录在 `requirements-multimodal.txt`（隔离安装到 `workspace/cache/ocr_vendor`，避免覆盖训练用 numpy，离线可用）。
 
-已知限制：智能体语料规模仍较小，HTML/ZIP 每类仅 4 条，长页面或复杂压缩包可能依赖格式重试；联网搜索依赖公开网络，搜索源为 DuckDuckGo/Bing 公共结果，速度与可用性受网络影响；PPT/Excel 暂不支持图表、图片和复杂公式；办公模式仅支持从零生成，不支持读取/修改用户已有 Office 文件（读取与文本编辑走“工作目录”模式）；自动判断文档类型依赖自然语言关键词与模型判断，复杂多文件任务可能依赖一次格式重试；Web 对话记忆与 CLI 的 `chat_memory.json` 分开存放；图片理解基于本地 OCR（适合截图、代码、报错、文档文字），非文字照片仅提供尺寸、主色调等基础信息；语音识别依赖浏览器 Web Speech 服务与麦克风权限，语音朗读依赖系统语音包，离线时可能不可用。
+已知限制：智能体语料规模仍较小，HTML/ZIP 每类仅 4 条，长页面或复杂压缩包可能依赖格式重试；小样本 SFT 会损伤基座推理能力（见 agent bench 结论），后续提升智力应优先扩充高质量推理数据而非加大训练轮数；联网搜索依赖公开网络，搜索源为 DuckDuckGo/Bing 公共结果，速度与可用性受网络影响；PPT/Excel 暂不支持图表、图片和复杂公式；办公模式仅支持从零生成，不支持读取/修改用户已有 Office 文件（读取与文本编辑走“工作目录”模式）；自动判断文档类型依赖自然语言关键词与模型判断，复杂多文件任务可能依赖一次格式重试；Web 对话记忆与 CLI 的 `chat_memory.json` 分开存放；图片理解基于本地 OCR（适合截图、代码、报错、文档文字），非文字照片仅提供尺寸、主色调等基础信息；语音识别依赖浏览器 Web Speech 服务与麦克风权限，语音朗读依赖系统语音包，离线时可能不可用。
+
+### 智能与精度基准（agent bench，2026-12）
+
+为量化"模型智力与精度"并验证训练效果，新增确定性基准 `src/eval_agent.py` 与题库 `eval/agent_bench.jsonl`（46 题）+ `eval/agent_bench_hard.jsonl`（51 题），覆盖数学、逻辑、代码（沙箱断言实跑判分）、事实、指令跟随与办公结构（真实导出判分）六类，全部自动判分、零人工、可重复（温度 0、seed 42）。
+
+| 模型 | 基础 46 题 | 高难 51 题 | 备注 |
+|---|---|---|---|
+| 基线 oxygen-4b-agent-Q8_0（当前部署） | 46/46 (100%) | **47/51 (92.2%)** | 逻辑 4/6、数学 15/16 |
+| v2 全量 SFT（2 ep, lr 1e-4, 574 条） | — | 40/51 (78.4%) | 逻辑 0/6，格式过拟合，已弃用 |
+| v2b 全量 SFT（1 ep, lr 6e-5） | — | 44/51 (86.3%) | 仍低于基线，已弃用 |
+| v2b×0.5 强度合并 | — | 46/51 (90.2%) | 逻辑 6/6，但办公 JSON 掉 2 题 |
+| v2b×0.25 强度合并 | 44/46 (95.7%) | 47/51 (92.2%) | 数学 16/16、逻辑 5/6，办公 7/8 |
+
+结论：574 条小样本 SFT 无法超越 4B 基座的推理能力，两次全量训练均造成推理退化（逻辑题最高 0/6），降低学习率与适配强度只能逐步逼近基线；×0.25 合并在数学与逻辑上超过基线但办公 JSON 纪律退化，总分持平不构成替换依据。**网页端继续部署基线模型**；v2/v2b 适配器与合并产物保留在 `exports/oxygen4b_agent_v2*`（不入库）供后续研究。训练数据 `data/agent_train_v2.jsonl`（574 条，含办公全量、通用多轮回放、经过验证的数学/逻辑/事实/指令/代码样本，代码样本均先在本机执行断言通过）与 `data/agent_dev_v2.jsonl`（28 条）已入库，可复用。
+
+基线高难基准仅剩 4 个失分点：钟面追及角度题（h005）、三值逻辑题的末行作答纪律（h019）、Python `len('你好')` 字符计数（h029）、要点中保留"远程"关键词（h039）；修复它们需要更强的推理数据（如 CoT 蒸馏或更大教师），而非简单的格式 SFT。
 
 ## 命令行小百科全书对话
 
@@ -206,6 +222,9 @@ cd workspace && python -B tests/test_agent_web.py
 python -B tests/test_multimodal_e2e.py
 # 多模态单元测试（无需服务）
 python -B -m unittest tests.test_multimodal -v
+# 智能与精度基准（需先启动 llama-server 加载对应 GGUF）
+python -B src/eval_agent.py --base http://127.0.0.1:18090 --bench eval/agent_bench.jsonl --out eval/agent_eval.json
+python -B src/eval_agent.py --base http://127.0.0.1:18090 --bench eval/agent_bench_hard.jsonl --out eval/agent_eval_hard.json
 ```
 
 资源限制器 `src/limited.py` 使用 Windows Job Object 将进程树提交内存限制在 32 GB，并在整机内存达到 31 GB 或项目目录达到 80 GB 时终止任务。4B 训练与导出阶段因主机基线内存较高，采用直接运行并人工监控内存/显存；作业提交内存观测峰值约 21.4 GB，显存峰值 4.3 GB，项目磁盘占用约 32 GB，均低于 32 GB 内存与 100 GB 磁盘上限。v1 的 1.7B 训练与评测全部经 `limited.py` 运行，记录在 `workspace/logs/resources.jsonl`。

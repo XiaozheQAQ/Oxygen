@@ -23,7 +23,10 @@ DATA = S.WORK / "data"
 
 
 def read_jsonl(name):
-    return [json.loads(l) for l in (DATA / name).read_text(encoding="utf8").splitlines() if l.strip()]
+    p = Path(name)
+    if not p.is_absolute():
+        p = DATA / p
+    return [json.loads(l) for l in p.read_text(encoding="utf8").splitlines() if l.strip()]
 
 
 def trim_working_set():
@@ -40,9 +43,12 @@ def encode(tok, rows, max_len):
     data = []
     skipped = 0
     for r in rows:
-        msgs = [dict(role="system", content=r.get("sys") or OFFICE_SYS_PROMPT),
-                dict(role="user", content=r["user"]),
-                dict(role="assistant", content=r["assistant"])]
+        if isinstance(r.get("messages"), list) and r["messages"]:
+            msgs = r["messages"]
+        else:
+            msgs = [dict(role="system", content=r.get("sys") or OFFICE_SYS_PROMPT),
+                    dict(role="user", content=r["user"]),
+                    dict(role="assistant", content=r["assistant"])]
         full = tok.apply_chat_template(msgs, tokenize=True, enable_thinking=False,
                                        add_generation_prompt=False, return_dict=False)
         prompt = tok.apply_chat_template(msgs[:-1], tokenize=True, enable_thinking=False,
@@ -97,8 +103,11 @@ def main(args):
     OUT = Path(args.out_dir)
     rng = random.Random(4242)
     torch.manual_seed(4242)
-    train_rows = read_jsonl("office_train.jsonl")
-    dev_rows = read_jsonl("office_dev.jsonl") if (DATA / "office_dev.jsonl").exists() else []
+    train_rows = read_jsonl(args.train_file)
+    dev_path = Path(args.dev_file)
+    if not dev_path.is_absolute():
+        dev_path = DATA / dev_path
+    dev_rows = read_jsonl(dev_path) if dev_path.exists() else []
     replay = []
     if args.replay_general and (DATA / "general_train.jsonl").exists():
         for r in read_jsonl("general_train.jsonl"):
@@ -169,7 +178,8 @@ def main(args):
                     train_count=len(train_data), dev_count=len(dev_data), batch=args.batch,
                     lr=args.lr, rank=args.rank, alpha=args.alpha, max_len=args.max_len,
                     peak_gpu_mib=torch.cuda.max_memory_allocated() / 2**20,
-                    seconds=time.monotonic() - start, system_prompt=OFFICE_SYS_PROMPT)
+                    seconds=time.monotonic() - start, system_prompt=OFFICE_SYS_PROMPT,
+                    train_file=args.train_file, dev_file=args.dev_file)
         if dev_loss < best:
             best = dev_loss
             model.save_pretrained(OUT / "adapter", save_embedding_layers=False)
@@ -191,6 +201,8 @@ if __name__ == "__main__":
     ap.add_argument("--replay-general", type=int, default=180)
     ap.add_argument("--out-dir", default=str(OUT))
     ap.add_argument("--tag", default="office")
+    ap.add_argument("--train-file", default="office_train.jsonl")
+    ap.add_argument("--dev-file", default="office_dev.jsonl")
     ap.add_argument("--log-every", type=int, default=2)
     ap.add_argument("--checkpoint", action=argparse.BooleanOptionalAction, default=True)
     main(ap.parse_args())

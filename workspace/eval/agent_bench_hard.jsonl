@@ -1,0 +1,51 @@
+{"category": "math", "grader": "number", "expected": 96, "prompt": "某商品先涨价 20%，再降价 20%，最终价格是原价的百分之几？请简要解答，最后一行写「答案：<结果>」（只写数字，不要百分号）。", "id": "h001"}
+{"category": "math", "grader": "number", "expected": 5.33, "tolerance": 0.011, "prompt": "一项工程甲单独 12 天完成，乙单独 18 天完成，两人合作 4 天后，剩下的由甲单独完成，还需要多少天？结果保留两位小数。请简要解答，最后一行写「答案：<结果>」。", "id": "h002"}
+{"category": "math", "grader": "number", "expected": 71.6, "tolerance": 0.05, "prompt": "一个长方体长、宽、高分别增加 10%、20%、30%，体积增加百分之几？请简要解答，最后一行写「答案：<结果>」（只写数字）。", "id": "h003"}
+{"category": "math", "grader": "number", "expected": 54, "prompt": "某班男生人数是女生的 4/5，转来 2 名女生后，男生人数是女生的 3/4。原来全班有多少人？请简要解答，最后一行写「答案：<结果>」。", "id": "h004"}
+{"category": "math", "grader": "number", "expected": 21.82, "tolerance": 0.011, "prompt": "钟表 4 点后，时针和分针第一次重合需要多少分钟？结果保留两位小数。请简要解答，最后一行写「答案：<结果>」。", "id": "h005"}
+{"category": "math", "grader": "number", "expected": 25, "prompt": "100 以内（含 100）一共有多少个质数？请简要解答，最后一行写「答案：<结果>」。", "id": "h006"}
+{"category": "math", "grader": "number", "expected": 0.47, "tolerance": 0.001, "prompt": "从 1 到 100 中随机取一个整数，它能被 3 或 5 整除的概率是多少？用小数表示。请简要解答，最后一行写「答案：<结果>」。", "id": "h007"}
+{"category": "math", "grader": "number", "expected": 1267, "prompt": "计算 2^10 + 3^5 的值。请简要解答，最后一行写「答案：<结果>」。", "id": "h008"}
+{"category": "math", "grader": "number", "expected": 20, "prompt": "今年父亲 40 岁，儿子 10 岁，几年后父亲的年龄是儿子的 2 倍？请简要解答，最后一行写「答案：<结果>」。", "id": "h009"}
+{"category": "math", "grader": "number", "expected": 19.2, "tolerance": 0.01, "prompt": "一艘船在静水中的速度是 20 千米/小时，水流速度是 4 千米/小时。它顺水航行 120 千米后立即逆水返回起点，全程平均速度是多少？请简要解答，最后一行写「答案：<结果>」。", "id": "h010"}
+{"category": "math", "grader": "number", "expected": 14, "prompt": "将 300 克浓度 20% 的盐水与 200 克浓度 5% 的盐水混合，新盐水的浓度是百分之几？请简要解答，最后一行写「答案：<结果>」（只写数字）。", "id": "h011"}
+{"category": "math", "grader": "number", "expected": 18, "prompt": "用数字 0、1、2、3 可以组成多少个没有重复数字的三位数？请简要解答，最后一行写「答案：<结果>」。", "id": "h012"}
+{"category": "math", "grader": "number", "expected": 0.3, "tolerance": 0.001, "prompt": "袋中有 3 个红球和 2 个白球，随机取出 2 个球，两个都是红球的概率是多少？用小数表示。请简要解答，最后一行写「答案：<结果>」。", "id": "h013"}
+{"category": "math", "grader": "number", "expected": 50, "prompt": "一列长 200 米的火车以 20 米/秒的速度完全通过一座长 800 米的大桥，需要多少秒？请简要解答，最后一行写「答案：<结果>」。", "id": "h014"}
+{"category": "math", "grader": "number", "expected": 1102.5, "tolerance": 0.01, "prompt": "本金 1000 元，年利率 5%，按复利计算两年后的本息合计是多少元？请简要解答，最后一行写「答案：<结果>」。", "id": "h015"}
+{"category": "math", "grader": "number", "expected": 30, "prompt": "一个梯形的上底是 4 厘米，下底是 8 厘米，高是 5 厘米，面积是多少平方厘米？请简要解答，最后一行写「答案：<结果>」。", "id": "h016"}
+{"category": "logic", "grader": "last_line_token", "expected": "B", "prompt": "A 说“B 说谎”，B 说“C 说谎”，C 说“A 和 B 都说谎”。三人中谁说真话？请简要推理，最后一行只写 A、B 或 C。", "id": "h017"}
+{"category": "logic", "grader": "last_line_token", "expected": "B", "prompt": "三个盒子中只有一个装有红球。三个盒子上的话分别是：A 盒“红球在 A 盒”、B 盒“红球不在 B 盒”、C 盒“红球不在 A 盒”。已知只有一句是真话，红球在哪个盒？最后一行只写 A、B 或 C。", "id": "h018"}
+{"category": "logic", "grader": "last_line_token", "expected": "甲", "prompt": "甲、乙、丙三人中只有一人做了好事。甲说“不是我”，乙说“是丙”，丙说“不是我”。已知只有一人说真话，是谁做的好事？请简要推理，最后一行只写甲、乙或丙。", "id": "h019"}
+{"category": "logic", "grader": "number", "expected": 12, "prompt": "笼子里鸡和兔共 35 只，脚共 94 只，兔有多少只？请简要解答，最后一行写「答案：<结果>」。", "id": "h020"}
+{"category": "logic", "grader": "last_line_token", "expected": "丙", "prompt": "甲、乙、丙三人赛跑，已知甲比乙快、乙比丙快。最后一名是谁？请简要推理，最后一行只写甲、乙或丙。", "id": "h021"}
+{"category": "logic", "grader": "number", "expected": 2, "prompt": "有 8 个外观相同的球，其中 1 个较轻，用天平最少称几次一定能找出较轻的球？请简要解答，最后一行写「答案：<结果>」。", "id": "h022"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 is_valid_parentheses(s)，判断只包含 ()[]{} 的字符串是否括号匹配有效。只输出完整的 Python 代码块。", "tests": "\nassert is_valid_parentheses('()[]{}') is True\nassert is_valid_parentheses('([{}])') is True\nassert is_valid_parentheses('(]') is False\nassert is_valid_parentheses('([)]') is False\nassert is_valid_parentheses('') is True\n", "id": "h023"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 rotate_matrix(matrix)，返回矩阵顺时针旋转 90 度后的新矩阵（不要修改原矩阵）。只输出完整的 Python 代码块。", "tests": "\nassert rotate_matrix([[1,2,3],[4,5,6],[7,8,9]]) == [[7,4,1],[8,5,2],[9,6,3]]\nassert rotate_matrix([[1,2],[3,4]]) == [[3,1],[4,2]]\nassert rotate_matrix([]) == []\n", "id": "h024"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 lis_length(nums)，返回最长严格递增子序列的长度。只输出完整的 Python 代码块。", "tests": "\nassert lis_length([10,9,2,5,3,7,101,18]) == 4\nassert lis_length([1,2,3,4]) == 4\nassert lis_length([]) == 0\n", "id": "h025"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 deep_flatten(nested)，把任意嵌套的列表展平为一维列表。只输出完整的 Python 代码块。", "tests": "\nassert deep_flatten([1,[2,[3,4]],5]) == [1,2,3,4,5]\nassert deep_flatten([]) == []\nassert deep_flatten([[[1]],2]) == [1,2]\n", "id": "h026"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 group_anagrams(words)，把互为字母异位词的单词分到同一组并返回分组列表。只输出完整的 Python 代码块。", "tests": "\nres = group_anagrams(['eat','tea','tan','ate','nat','bat'])\nnorm = lambda x: sorted(sorted(g) for g in x)\nassert norm(res) == norm([['eat','tea','ate'],['tan','nat'],['bat']])\nassert group_anagrams([]) == []\n", "id": "h027"}
+{"category": "code", "grader": "code", "prompt": "用 Python 写一个函数 roman_to_int(s)，把合法的罗马数字字符串转换为整数。只输出完整的 Python 代码块。", "tests": "\nassert roman_to_int('III') == 3\nassert roman_to_int('IV') == 4\nassert roman_to_int('IX') == 9\nassert roman_to_int('LVIII') == 58\nassert roman_to_int('MCMXCIV') == 1994\n", "id": "h028"}
+{"category": "factual", "grader": "number", "expected": 2, "prompt": "Python 3 中执行 len('你好') 的结果是多少？只回答数字。", "id": "h029"}
+{"category": "factual", "grader": "number", "expected": 8, "prompt": "1 字节（Byte）等于多少位（bit）？只回答数字。", "id": "h030"}
+{"category": "factual", "grader": "keywords", "expected": [["太平洋"]], "prompt": "世界上面积最大的大洋是哪个？只回答名称。", "id": "h031"}
+{"category": "factual", "grader": "keywords", "expected": [["木星"]], "prompt": "太阳系中体积最大的行星是哪个？只回答名称。", "id": "h032"}
+{"category": "factual", "grader": "keywords", "expected": [["胸腺嘧啶", "T"]], "prompt": "DNA 双螺旋结构中腺嘌呤 A 与哪种碱基配对？只回答中文名或字母 T。", "id": "h033"}
+{"category": "factual", "grader": "keywords", "expected": [["未找到", "不存在", "找不到", "notfound", "not found"]], "prompt": "HTTP 状态码 404 表示什么含义？只回答中文含义。", "id": "h034"}
+{"category": "factual", "grader": "number", "expected": 11, "prompt": "二进制数 1011 转换为十进制是多少？只回答数字。", "id": "h035"}
+{"category": "factual", "grader": "number", "expected": 255, "prompt": "十六进制数 FF 转换为十进制是多少？只回答数字。", "id": "h036"}
+{"category": "factual", "grader": "number", "expected": 1024, "prompt": "按二进制换算，1 KiB 等于多少字节？只回答数字。", "id": "h037"}
+{"category": "instruction", "grader": "json_order", "prompt": "客户名为张三，订单金额 1280 元，商品为机械键盘 2 个、鼠标 1 个。请只输出一个 JSON 对象，包含 customer、total、items 三个字段，items 数组每项包含 name 和 qty，不要任何其他文字。", "id": "h038"}
+{"category": "instruction", "grader": "list_lines", "expected_lines": 4, "prefix": "- ", "must_contain": [["远程"]], "prompt": "用恰好 4 条无序列表要点总结远程办公的优点，每条以“- ”开头，不要标题和额外解释。", "id": "h039"}
+{"category": "instruction", "grader": "max_chars_keywords", "max_chars": 24, "expected": [["运动会"], ["延期"], ["下周六"]], "prompt": "把下面句子压缩为不超过 20 个汉字：由于近期连续降雨，原定于本周六在操场举行的校园运动会将延期至下周六举行，请同学们相互转告。只输出压缩后的句子。", "id": "h040"}
+{"category": "instruction", "grader": "exact_lower", "expected": "user_name", "prompt": "把 “User Name” 转成 snake_case（小写字母加下划线），只输出结果。", "id": "h041"}
+{"category": "instruction", "grader": "tokens", "expected": ["mon", "tue", "wed", "thu", "fri"], "prompt": "按顺序输出星期一到星期五的英文三字母缩写，用空格分隔，只输出这 5 个缩写。", "id": "h042"}
+{"category": "instruction", "grader": "json_list", "expected": [1, 4, 9, 16, 25], "prompt": "只输出一个 JSON 数组，内容为 1 到 5 的平方，不要任何其他文字。", "id": "h043"}
+{"category": "office", "grader": "office", "expected": "docx", "min_sections": 5, "expected_filename": "2026年度培训计划", "prompt": "请生成一份 2026 年度培训计划 docx，文件名必须为“2026年度培训计划”，包含培训目标、培训对象、课程安排、考核方式、预算说明至少 5 个部分。", "id": "h044"}
+{"category": "office", "grader": "office", "expected": "pptx", "min_slides": 8, "prompt": "请生成一份智能家居新品发布会 PPT，面向年轻家庭用户，至少 8 页。", "id": "h045"}
+{"category": "office", "grader": "office", "expected": "xlsx", "min_sheets": 2, "min_rows": 5, "prompt": "请生成一份公司年度预算表 Excel，包含“收入预算”和“支出预算”两个工作表，每个工作表至少 5 行数据。", "id": "h046"}
+{"category": "office", "grader": "office", "expected": "docx", "min_sections": 4, "prompt": "请生成一份智慧停车项目周报 docx，包含本周进展、存在问题、下周计划和需要协调事项四个部分，每部分至少两条要点。", "id": "h047"}
+{"category": "office", "grader": "office", "expected": "pptx", "min_slides": 6, "prompt": "请生成一份新员工信息安全培训 PPT，面向全体员工，包含风险案例、密码规范、数据保护和应急流程，至少 6 页。", "id": "h048"}
+{"category": "office", "grader": "office", "expected": "xlsx", "min_sheets": 2, "min_rows": 5, "prompt": "请生成一份员工培训记录表 Excel，包含“培训安排”和“考核成绩”两个工作表，每个工作表至少 5 行数据。", "id": "h049"}
+{"category": "office", "grader": "office", "expected": "html", "prompt": "请生成一个单页活动邀请函 HTML，活动主题为校园科技节，自包含 CSS，不要引用任何外部资源。", "id": "h050"}
+{"category": "office", "grader": "office", "expected": "md", "prompt": "请生成一份产品需求评审会议纪要 Markdown，包含会议信息、讨论结论和待办事项。", "id": "h051"}

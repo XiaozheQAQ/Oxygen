@@ -1,5 +1,5 @@
 # Optional multimodal OCR dependencies for the Oxygen Web Agent.
 # Install into the project-local vendor directory:
-#   python -m pip install --target cache/vendor -r requirements-multimodal.txt
+#   python -m pip install --target cache/ocr_vendor -r requirements-multimodal.txt
 rapidocr_onnxruntime==1.4.4
 Pillow>=10.0

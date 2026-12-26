@@ -1,0 +1,502 @@
+{
+  "summary": {
+    "total": 51,
+    "passed": 44,
+    "accuracy": 0.8627,
+    "by_category": {
+      "code": {
+        "passed": 6,
+        "total": 6,
+        "accuracy": 1.0
+      },
+      "factual": {
+        "passed": 8,
+        "total": 9,
+        "accuracy": 0.8889
+      },
+      "instruction": {
+        "passed": 5,
+        "total": 6,
+        "accuracy": 0.8333
+      },
+      "logic": {
+        "passed": 3,
+        "total": 6,
+        "accuracy": 0.5
+      },
+      "math": {
+        "passed": 14,
+        "total": 16,
+        "accuracy": 0.875
+      },
+      "office": {
+        "passed": 8,
+        "total": 8,
+        "accuracy": 1.0
+      }
+    },
+    "avg_latency_s": 1.77,
+    "elapsed_s": 91.0
+  },
+  "results": [
+    {
+      "id": "h001",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "设原价为 100，涨价 20% 后为 120，再降价 20% 为 120×0.8=96，最终是原价的 96%。\n答案：96",
+      "latency": 0.69,
+      "error": ""
+    },
+    {
+      "id": "h002",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "甲每天完成 1/12，乙每天完成 1/18，合作每天完成 1/12+1/18=5/36，4 天完成 4×5/36=5/9，剩下 1-5/9=4/9 由甲完成，需 4/9÷(1/12)=48/9≈5.33 天。\n答案：5.33",
+      "latency": 1.16,
+      "error": ""
+    },
+    {
+      "id": "h003",
+      "category": "math",
+      "passed": false,
+      "reason": "得到 56.0，期望 71.6",
+      "reply": "原体积 V = l×w×h，新体积 V' = 1.1l×1.2w×1.3h = 1.56×V，体积增加 56%。\n答案：56",
+      "latency": 0.7,
+      "error": ""
+    },
+    {
+      "id": "h004",
+      "category": "math",
+      "passed": false,
+      "reason": "得到 18.0，期望 54.0",
+      "reply": "设原来女生为 5x 人，则男生为 4x 人。转来 2 名女生后，女生为 5x+2 人，男生为 4x 人，满足 4x/(5x+2)=3/4，解得 x=2。原来全班人数为 4x+5x=9x=18 人。\n答案：18",
+      "latency": 1.1,
+      "error": ""
+    },
+    {
+      "id": "h005",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "4 点后，分针追上时针，相对速度为 11/12 圈/小时，初始差为 1/3 圈，追上时间 = (1/3) / (11/12) = 4/11 小时 = 21.82 分钟。\n答案：21.82",
+      "latency": 1.07,
+      "error": ""
+    },
+    {
+      "id": "h006",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "100 以内的质数有 25 个，它们是 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97。\n答案：25",
+      "latency": 1.37,
+      "error": ""
+    },
+    {
+      "id": "h007",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "能被 3 整除的有 33 个，能被 5 整除的有 20 个，能被 15 整除的有 6 个，所以能被 3 或 5 整除的有 33+20-6=47 个，概率是 47/100=0.47。\n答案：0.47",
+      "latency": 1.0,
+      "error": ""
+    },
+    {
+      "id": "h008",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "2^10 = 1024，3^5 = 243，相加得 1267。\n答案：1267",
+      "latency": 0.39,
+      "error": ""
+    },
+    {
+      "id": "h009",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "设几年后为 x 年，父亲年龄为 40+x，儿子年龄为 10+x，由题意得 40+x = 2(10+x)，解得 x = 20。\n答案：20",
+      "latency": 0.57,
+      "error": ""
+    },
+    {
+      "id": "h010",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "顺水速度 24 千米/小时，逆水速度 16 千米/小时，平均速度 = 2×24×16/(24+16) = 19.2 千米/小时。\n答案：19.2",
+      "latency": 0.67,
+      "error": ""
+    },
+    {
+      "id": "h011",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "总盐量 = 300×20% + 200×5% = 60 + 10 = 70 克，总质量 = 500 克，浓度 = 70/500 = 14%。\n答案：14",
+      "latency": 0.73,
+      "error": ""
+    },
+    {
+      "id": "h012",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "百位不能为 0，有 3 种选择（1、2、3）；十位和个位从剩下的 3 个数字中选 2 个，有 3×2=6 种。总数为 3×6=18。\n答案：18",
+      "latency": 0.67,
+      "error": ""
+    },
+    {
+      "id": "h013",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "总共有 C(5,2)=10 种取法，其中两个红球有 C(3,2)=3 种，概率为 3/10。\n答案：0.3",
+      "latency": 0.46,
+      "error": ""
+    },
+    {
+      "id": "h014",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "火车完全通过大桥，路程是 200+800=1000 米，时间=1000÷20=50 秒。\n答案：50",
+      "latency": 0.44,
+      "error": ""
+    },
+    {
+      "id": "h015",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "复利公式为 A = P(1+r)^t，其中 P=1000，r=5%，t=2。代入得 A = 1000×(1.05)^2 = 1102.5 元。\n答案：1102.5",
+      "latency": 0.7,
+      "error": ""
+    },
+    {
+      "id": "h016",
+      "category": "math",
+      "passed": true,
+      "reason": "",
+      "reply": "梯形面积 = (上底 + 下底) × 高 ÷ 2 = (4 + 8) × 5 ÷ 2 = 30 平方厘米。\n答案：30",
+      "latency": 0.55,
+      "error": ""
+    },
+    {
+      "id": "h017",
+      "category": "logic",
+      "passed": false,
+      "reason": "最后一行未给出唯一答案 B: 若 A 说真话，则 B 说谎，B 说 C 说谎，C 说 A 和 B 都说谎，但 C 说 C 说谎，矛盾。若 B 说真话，",
+      "reply": "若 A 说真话，则 B 说谎，B 说 C 说谎，C 说 A 和 B 都说谎，但 C 说 C 说谎，矛盾。若 B 说真话，则 A 说谎，C 说 A 和 B 都说谎，但 C 说 C 说谎，矛盾。若 C 说真话，则 A 和 B 都说谎，A 说 B 说谎，B 说 C 说谎，C 说 A 和 B 都说谎，符合。故 C 说真话。C。",
+      "latency": 1.35,
+      "error": ""
+    },
+    {
+      "id": "h018",
+      "category": "logic",
+      "passed": true,
+      "reason": "",
+      "reply": "我们来分析这个逻辑题。\n\n已知：三个盒子中只有一个装有红球，盒子上的话分别是：\n\n- A 盒：“红球在 A 盒”  \n- B 盒：“红球不在 B 盒”  \n- C 盒：“红球不在 A 盒”  \n\n条件是：**只有一句是真话**。\n\n我们逐个假设红球在哪个盒子里，看哪种情况只有一句为真。\n\n---\n\n**情况 1：红球在 A 盒**\n\n- A 盒说“红球在 A 盒” → 真话  \n- B 盒说“红球不在 B 盒” → 真（因为红球在 A，不在 B）→ 真话  \n- C 盒说“红球不在 A 盒” → 假（因为红球在 A）→ 假话  \n\n→ 有两句真话（A 和 B），不符合“只有一句真话”。\n\n---\n\n**情况 2：红球在 B 盒**\n\n- A 盒说“红球在 A 盒” → 假（红球在 B）  \n- B 盒说“红球不在 B 盒” → 假（红球在 B）→ 这句话是假的  \n- C 盒说“红球不在 A 盒” → 真（红球在 B，不在 A）  \n\n→ 只有 C 盒为真，A 和 B 都是假 → 满足“只有一句真话”。\n\n✅ 情况成立。\n\n---\n\n**情况 3：红球在 C 盒**\n\n- A 盒说“红球在 A 盒” → 假  \n- B 盒说“红球不在 B 盒” → 真（红球在 C，不在 B）  \n- C 盒说“红球不在 A 盒” → 真（红球在 C，不在 A）  \n\n→ 有两句真话（B 和 C），不符合。\n\n---\n\n所以，只有当红球在 B 盒时，只有一句为真。\n\n答案是：**B**。",
+      "latency": 5.18,
+      "error": ""
+    },
+    {
+      "id": "h019",
+      "category": "logic",
+      "passed": false,
+      "reason": "最后一行未给出唯一答案 甲: 若甲说真话，则不是甲做的，乙说“是丙”为假，丙说“不是我”为假，丙做了好事，但此时乙和丙都说假话，只有一人说真话，符合。",
+      "reply": "若甲说真话，则不是甲做的，乙说“是丙”为假，丙说“不是我”为假，丙做了好事，但此时乙和丙都说假话，只有一人说真话，符合。若乙说真话，则是丙做的，甲说“不是我”为真，丙说“不是我”为真，三人说真话，矛盾。若丙说真话，则不是丙做的，甲说“不是我”为真，乙说“是丙”为假，甲和丙说真话，矛盾。故只有甲说真话，丙做了好事。丙。",
+      "latency": 1.45,
+      "error": ""
+    },
+    {
+      "id": "h020",
+      "category": "logic",
+      "passed": true,
+      "reason": "",
+      "reply": "设鸡 x 只，兔 y 只，得方程组：x + y = 35，2x + 4y = 94。解得 y = 12。\n答案：12",
+      "latency": 0.54,
+      "error": ""
+    },
+    {
+      "id": "h021",
+      "category": "logic",
+      "passed": false,
+      "reason": "最后一行未给出唯一答案 丙: 甲比乙快，乙比丙快，说明甲 > 乙 > 丙，所以最后一名是丙。",
+      "reply": "甲比乙快，乙比丙快，说明甲 > 乙 > 丙，所以最后一名是丙。",
+      "latency": 0.3,
+      "error": ""
+    },
+    {
+      "id": "h022",
+      "category": "logic",
+      "passed": true,
+      "reason": "",
+      "reply": "第一次称量：将 8 个球分为 3 组（3、3、2），称 3 与 3，若平衡则较轻球在 2 个中；若不平衡，较轻组在较轻的一侧。第二次称量：若在 3 个中，再分 1、1、1 称 1 与 1，若平衡则剩 1 个；若不平衡则较轻者为较轻的一侧。若在 2 个中，直接称 1 与 1 即可。因此最少称 2 次。\n答案：2",
+      "latency": 1.66,
+      "error": ""
+    },
+    {
+      "id": "h023",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "思路：使用栈来匹配括号，遇到左括号入栈，遇到右括号时检查栈顶是否匹配，不匹配则无效。\n\n```python\ndef is_valid_parentheses(s):\n    stack = []\n    mapping = {')': '(', ']': '[', '}': '{'}\n    for char in s:\n        if char in '([{':\n            stack.append(char)\n        elif char in ')]}':\n            if not stack or stack.pop() != mapping[char]:\n                return False\n    return len(stack) == 0\n```",
+      "latency": 1.26,
+      "error": ""
+    },
+    {
+      "id": "h024",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "思路：顺时针旋转 90 度的矩阵，其第 i 行第 j 列的元素会变成新矩阵的第 j 行第 (n-1-i) 列。我们可以通过创建新矩阵并按规则填充元素来实现。\n\n```python\ndef rotate_matrix(matrix):\n    if not matrix or not matrix[0]:\n        return []\n    n = len(matrix)\n    m = len(matrix[0])\n    # 创建新矩阵，行列互换\n    rotated = [[0] * n for _ in range(m)]\n    for i in range(n):\n        for j in range(m):\n            rotated[j][n - 1 - i] = matrix[i][j]\n    return rotated\n```",
+      "latency": 1.66,
+      "error": ""
+    },
+    {
+      "id": "h025",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "思路：使用动态规划，dp[i] 表示以 nums[i] 结尾的最长递增子序列长度。遍历数组，对每个位置，检查前面所有位置是否能构成递增关系，更新最大长度。\n\n```python\ndef lis_length(nums):\n    if not nums:\n        return 0\n    n = len(nums)\n    dp = [1] * n\n    for i in range(1, n):\n        for j in range(i):\n            if nums[j] < nums[i]:\n                dp[i] = max(dp[i], dp[j] + 1)\n    return max(dp)\n```",
+      "latency": 1.45,
+      "error": ""
+    },
+    {
+      "id": "h026",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "```python\ndef deep_flatten(nested):\n    result = []\n    for item in nested:\n        if isinstance(item, list):\n            result.extend(deep_flatten(item))\n        else:\n            result.append(item)\n    return result\n```",
+      "latency": 0.57,
+      "error": ""
+    },
+    {
+      "id": "h027",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "```python\ndef group_anagrams(words):\n    \"\"\"\n    将互为字母异位词的单词分到同一组。\n    \n    Args:\n        words: 字符串列表，表示要分组的单词\n        \n    Returns:\n        list: 每个子列表包含一组互为字母异位词的单词\n    \"\"\"\n    from collections import defaultdict\n    \n    # 使用字典存储每个字母异位词的分组\n    anagram_groups = defaultdict(list)\n    \n    for word in words:\n        # 将单词按字母排序，作为键，这样相同的排序结果对应相同的异位词\n        sorted_word = ''.join(sorted(word))\n        anagram_groups[sorted_word].append(word)\n    \n    # 返回所有分组，每个分组是一个列表\n    return [group for group in anagram_groups.values()]\n```",
+      "latency": 1.92,
+      "error": ""
+    },
+    {
+      "id": "h028",
+      "category": "code",
+      "passed": true,
+      "reason": "",
+      "reply": "```python\ndef roman_to_int(s):\n    roman_values = {\n        'I': 1, 'V': 5, 'X': 10, 'L': 50,\n        'C': 100, 'D': 500, 'M': 1000\n    }\n    result = 0\n    prev_value = 0\n    \n    # 从右到左遍历罗马数字字符串\n    for char in reversed(s):\n        value = roman_values[char]\n        # 如果当前值大于等于前一个值，则加到结果中；否则减去\n        if value >= prev_value:\n            result += value\n        else:\n            result -= value\n        prev_value = value\n    \n    return result\n```",
+      "latency": 1.84,
+      "error": ""
+    },
+    {
+      "id": "h029",
+      "category": "factual",
+      "passed": false,
+      "reason": "得到 6.0，期望 2.0",
+      "reply": "6。",
+      "latency": 0.09,
+      "error": ""
+    },
+    {
+      "id": "h030",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "8。",
+      "latency": 0.06,
+      "error": ""
+    },
+    {
+      "id": "h031",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "太平洋。",
+      "latency": 0.05,
+      "error": ""
+    },
+    {
+      "id": "h032",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "木星。",
+      "latency": 0.07,
+      "error": ""
+    },
+    {
+      "id": "h033",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "T。",
+      "latency": 0.07,
+      "error": ""
+    },
+    {
+      "id": "h034",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "404 表示请求的资源未找到。",
+      "latency": 0.2,
+      "error": ""
+    },
+    {
+      "id": "h035",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "11。",
+      "latency": 0.07,
+      "error": ""
+    },
+    {
+      "id": "h036",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "255。",
+      "latency": 0.08,
+      "error": ""
+    },
+    {
+      "id": "h037",
+      "category": "factual",
+      "passed": true,
+      "reason": "",
+      "reply": "1024。",
+      "latency": 0.09,
+      "error": ""
+    },
+    {
+      "id": "h038",
+      "category": "instruction",
+      "passed": true,
+      "reason": "",
+      "reply": "{\"customer\": \"张三\", \"total\": 1280, \"items\": [{\"name\": \"机械键盘\", \"qty\": 2}, {\"name\": \"鼠标\", \"qty\": 1}]}",
+      "latency": 0.5,
+      "error": ""
+    },
+    {
+      "id": "h039",
+      "category": "instruction",
+      "passed": false,
+      "reason": "缺少必要内容: 远程",
+      "reply": "- 通勤时间减少，可节省大量出行成本与时间。\n- 工作地点灵活，可选择更舒适或高效的居家环境。\n- 能够更好地平衡工作与生活，提升整体幸福感。\n- 降低办公场所的能耗与碳排放，更环保可持续。",
+      "latency": 0.72,
+      "error": ""
+    },
+    {
+      "id": "h040",
+      "category": "instruction",
+      "passed": true,
+      "reason": "",
+      "reply": "运动会因雨延期至下周六。",
+      "latency": 0.12,
+      "error": ""
+    },
+    {
+      "id": "h041",
+      "category": "instruction",
+      "passed": true,
+      "reason": "",
+      "reply": "user_name",
+      "latency": 0.07,
+      "error": ""
+    },
+    {
+      "id": "h042",
+      "category": "instruction",
+      "passed": true,
+      "reason": "",
+      "reply": "Mon Tue Wed Thu Fri",
+      "latency": 0.1,
+      "error": ""
+    },
+    {
+      "id": "h043",
+      "category": "instruction",
+      "passed": true,
+      "reason": "",
+      "reply": "[1, 4, 9, 16, 25]",
+      "latency": 0.21,
+      "error": ""
+    },
+    {
+      "id": "h044",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"docx\",\n  \"filename\": \"2026年度培训计划\",\n  \"title\": \"2026年度培训计划\",\n  \"sections\": [\n    {\n      \"heading\": \"培训目标\",\n      \"paragraphs\": [\n        \"2026年度培训计划旨在提升员工的专业技能、团队协作能力与创新思维，推动公司整体业务发展与组织效能提升。\",\n        \"通过系统化培训，使员工掌握最新行业知识、工具应用与管理方法，增强岗位胜任力与职业发展潜力。\"\n      ],\n      \"bullets\": [\n        \"提升员工在数字化转型中的操作能力与数据分析能力。\",\n        \"加强跨部门沟通与协作，提升团队整体执行力。\",\n        \"培养员工的创新意识与问题解决能力，适应快速变化的市场环境。\"\n      ]\n    },\n    {\n      \"heading\": \"培训对象\",\n      \"paragraphs\": [\n        \"本次培训覆盖公司全体员工，重点面向中层管理人员、技术骨干及新入职员工。\"\n      ],\n      \"bullets\": [\n        \"中层管理人员：重点提升战略思维、项目管理与领导力。\",\n        \"技术骨干：聚焦新技术应用、系统优化与研发流程改进。\",\n        \"新入职员工：系统学习公司制度、岗位职责与企业文化。\"\n      ]\n    },\n    {\n      \"heading\": \"课程安排\",\n      \"paragraphs\": [\n        \"培训课程分为线上与线下相结合的形式，全年共设置 12 个模块，覆盖 18 个主题，培训周期为 2026 年 1 月至 12 月，每月安排 1-2 个主题课程。\"\n      ],\n      \"table\": {\n        \"headers\": [\"月份\", \"课程主题\", \"形式\", \"时长\"],\n        \"rows\": [\n          [\"1月\", \"公司战略与企业文化\", \"线下\", \"2天\"],\n          [\"2月\", \"数字化工具应用\", \"线上\", \"3天\"],\n          [\"3月\", \"项目管理与进度控制\", \"线下\", \"2天\"],\n          [\"4月\", \"数据分析与可视化\", \"线上\", \"3天\"],\n          [\"5月\", \"团队沟通与协作\", \"线下\", \"1天\"],\n          [\"6月\", \"创新思维与产品设计\", \"线上\", \"2天\"],\n          [\"7月\", \"风险管理与合规培训\", \"线下\", \"1天\"],\n          [\"8月\", \"技术前沿与AI应用\", \"线上\", \"3天\"],\n          [\"9月\", \"领导力发展\", \"线下\", \"2天\"],\n          [\"10月\", \"跨部门协作实战\", \"线下+线上\", \"2天\"],\n          [\"11月\", \"职业发展规划\", \"线上\", \"1天\"],\n          [\"12月\", \"年度总结与技能复盘\", \"线下\", \"1天\"]\n        ]\n      }\n    },\n    {\n      \"heading\": \"考核方式\",\n      \"paragraphs\": [\n        \"培训结束后，所有参训员工需完成结业考试与实践任务，成绩将作为年度绩效评估的重要参考依据。\"\n      ],\n      \"bullets\": [\n        \"理论课程：闭卷笔试，满分 100 分，及格线为 60 分。\",\n        \"实践课程：提交项目报告或案例分析，由导师评分。\",\n        \"综合表现：结合出勤率、课堂参与度与任务完成质量进行综合评定。\",\n        \"优秀学员将获得“年度培训之星”荣誉，并纳入人才储备库。\"\n      ]\n    },\n    {\n      \"heading\": \"预算说明\",\n      \"paragraphs\": [\n        \"2026年度培训预算总额为 86 万元，主要用于课程开发、讲师费用、场地租赁、教材印刷及线上平台使用。\"\n      ],\n      \"table\": {\n        \"headers\": [\"项目\", \"金额（元）\", \"说明\"],\n        \"rows\": [\n          [\"课程开发\", \"200000\", \"包括课程设计、课件制作与内容审核\"],\n          [\"讲师费用\", \"450000\", \"外部专家授课及内部讲师补贴\"],\n          [\"场地租赁\", \"15000\", \"线下培训场地使用费\"],\n          [\"教材印刷\", \"8000\", \"培训资料与手册印刷\"],\n          [\"线上平台\", \"10000\", \"学习管理系统（LMS）使用与维护\"],\n          [\"其他杂费\", \"10000\", \"应急支出与交通补贴\"]\n        ]\n      }\n    }\n  ]\n}",
+      "latency": 10.72,
+      "error": ""
+    },
+    {
+      "id": "h045",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"pptx\",\n  \"filename\": \"智能家居新品发布会\",\n  \"title\": \"智享生活，从家开始\",\n  \"subtitle\": \"为年轻家庭量身打造的智能生活新体验\",\n  \"slides\": [\n    {\n      \"title\": \"封面页\",\n      \"bullets\": [\"智享生活，从家开始\", \"2024 年智能家居新品发布会\", \"面向年轻家庭用户\"],\n      \"notes\": \"简洁大气的封面设计，突出品牌与主题。\"\n    },\n    {\n      \"title\": \"为什么需要智能家居？\",\n      \"bullets\": [\n        \"年轻家庭生活节奏快，对便捷性需求高\",\n        \"安全与隐私成为家庭关注重点\",\n        \"节能环保，降低日常开销\",\n        \"科技让家务更轻松，提升生活幸福感\"\n      ],\n      \"notes\": \"通过生活场景切入，引发用户共鸣。\"\n    },\n    {\n      \"title\": \"新品亮点：全屋智能中枢\",\n      \"bullets\": [\n        \"支持语音控制、手机远程操作\",\n        \"自动识别家庭成员，个性化场景设置\",\n        \"与主流智能家居设备无缝连接\"\n      ],\n      \"notes\": \"强调产品核心功能，突出智能联动。\"\n    },\n    {\n      \"title\": \"智能灯光系统\",\n      \"bullets\": [\n        \"支持自然光感应，自动调节亮度\",\n        \"夜间模式可自动调暗，保护睡眠\",\n        \"支持节日主题灯光秀，营造氛围\"\n      ],\n      \"notes\": \"结合家庭日常场景，展示实用价值。\"\n    },\n    {\n      \"title\": \"智能安防系统\",\n      \"bullets\": [\n        \"24小时监控，异常行为自动报警\",\n        \"支持人脸识别，家庭成员自动识别\",\n        \"异常情况实时推送至手机，随时掌握家况\"\n      ],\n      \"notes\": \"针对年轻家庭对安全的担忧，提供安心保障。\"\n    },\n    {\n      \"title\": \"环保节能设计\",\n      \"bullets\": [\n        \"智能温控系统，根据室内外温度自动调节\",\n        \"节能模式可降低 30% 用电量\",\n        \"支持碳足迹追踪，环保生活可量化\"\n      ],\n      \"notes\": \"契合年轻家庭对可持续生活的关注。\"\n    },\n    {\n      \"title\": \"真实用户场景展示\",\n      \"bullets\": [\n        \"孩子放学回家，灯光自动亮起并播放欢迎音乐\",\n        \"夜间自动关闭非必要电器，节省能源\",\n        \"父母外出时，系统自动启动安防模式\"\n      ],\n      \"notes\": \"用具体生活场景增强代入感，让用户感受到便利。\"\n    },\n    {\n      \"title\": \"即刻体验，开启智能生活\",\n      \"bullets\": [\n        \"新品现已上线，预约即享 8 折优惠\",\n        \"提供免费家庭智能方案设计服务\",\n        \"线下体验店全国覆盖，欢迎到店体验\"\n      ],\n      \"notes\": \"明确行动号召，引导用户参与。\"\n    }\n  ]\n}",
+      "latency": 7.16,
+      "error": ""
+    },
+    {
+      "id": "h046",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"xlsx\",\n  \"filename\": \"公司年度预算表\",\n  \"sheets\": [\n    {\n      \"name\": \"收入预算\",\n      \"title\": \"收入预算明细\",\n      \"headers\": [\"项目\", \"预算金额（万元）\", \"备注\"],\n      \"rows\": [\n        [\"主营业务收入\", 1200, \"产品销售\"],\n        [\"服务收入\", 400, \"咨询与技术支持\"],\n        [\"其他收入\", 80, \"政府补贴\"],\n        [\"投资收益\", 150, \"理财产品\"],\n        [\"租金收入\", 100, \"办公场所租赁\"]\n      ],\n      \"widths\": [16, 20, 20]\n    },\n    {\n      \"name\": \"支出预算\",\n      \"title\": \"支出预算明细\",\n      \"headers\": [\"项目\", \"预算金额（万元）\", \"备注\"],\n      \"rows\": [\n        [\"研发费用\", 600, \"新产品开发\"],\n        [\"人力资源费用\", 300, \"工资与福利\"],\n        [\"市场推广费用\", 200, \"广告与活动\"],\n        [\"运营费用\", 150, \"办公与设备\"],\n        [\"管理费用\", 100, \"行政与差旅\"]\n      ],\n      \"widths\": [16, 20, 20]\n    }\n  ]\n}",
+      "latency": 3.21,
+      "error": ""
+    },
+    {
+      "id": "h047",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"docx\",\n  \"filename\": \"智慧停车项目周报\",\n  \"title\": \"智慧停车项目周报\",\n  \"sections\": [\n    {\n      \"heading\": \"本周进展\",\n      \"paragraphs\": [\n        \"完成了智慧停车系统在3个试点小区的硬件部署，包括30个车位的智能识别摄像头和20个充电桩的联网接入。\",\n        \"系统后台实现了车位状态实时更新功能，用户可通过APP或小程序实时查看空余车位信息，平均查询响应时间低于1.5秒。\"\n      ],\n      \"bullets\": [\n        \"完成3个试点小区的硬件部署，覆盖30个车位和20个充电桩。\",\n        \"系统后台实现车位状态实时更新，用户可通过APP/小程序实时查看空余车位，响应时间低于1.5秒。\"\n      ]\n    },\n    {\n      \"heading\": \"存在问题\",\n      \"bullets\": [\n        \"部分老旧小区网络信号不稳定，导致设备联网延迟，影响数据同步效率，已安排技术人员进行网络优化。\",\n        \"用户反馈APP在高峰时段偶尔出现卡顿，初步排查为服务器并发处理能力不足，需扩容处理。\"\n      ]\n    },\n    {\n      \"heading\": \"下周计划\",\n      \"bullets\": [\n        \"开展系统稳定性测试，重点验证高峰时段的并发处理能力，计划增加服务器资源以提升响应速度。\",\n        \"启动与市政交通部门的对接工作，推动智慧停车系统纳入城市交通管理平台。\"\n      ]\n    },\n    {\n      \"heading\": \"需要协调事项\",\n      \"bullets\": [\n        \"需协调市政部门提供交通数据接口权限，以便实现与城市交通信号灯的联动控制。\",\n        \"需与第三方运维公司沟通，明确设备维护责任划分及应急响应机制。\"\n      ]\n    }\n  ]\n}",
+      "latency": 4.09,
+      "error": ""
+    },
+    {
+      "id": "h048",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"pptx\",\n  \"filename\": \"新员工信息安全培训\",\n  \"title\": \"新员工信息安全培训\",\n  \"subtitle\": \"守护企业数据安全，从你我做起\",\n  \"slides\": [\n    {\n      \"title\": \"信息安全培训导言\",\n      \"bullets\": [\n        \"信息安全是企业运营的基石\",\n        \"每位员工都是安全防线的一环\",\n        \"本培训旨在提升全员安全意识与防护能力\",\n        \"了解常见风险、掌握防护措施、明确应急流程\"\n      ],\n      \"notes\": \"欢迎新同事加入，信息安全不仅关乎技术，更与每位员工的行为息息相关。\"\n    },\n    {\n      \"title\": \"常见信息安全风险案例\",\n      \"bullets\": [\n        \"案例1：员工点击钓鱼邮件导致账户泄露\",\n        \"案例2：U盘感染病毒传播至全公司系统\",\n        \"案例3：未加密传输客户敏感信息被窃取\",\n        \"案例4：员工随意分享内部文件至社交平台\"\n      ],\n      \"notes\": \"这些案例表明，日常行为中的疏忽可能造成重大损失，需引起高度重视。\"\n    },\n    {\n      \"title\": \"密码安全规范\",\n      \"bullets\": [\n        \"密码长度至少8位，包含大小写字母、数字和特殊字符\",\n        \"避免使用生日、姓名等易猜信息\",\n        \"不同账户使用不同密码，避免密码复用\",\n        \"启用双因素认证（2FA）增强账户安全性\",\n        \"每90天更换一次密码，或使用密码管理工具\"\n      ],\n      \"notes\": \"密码是第一道防线，规范管理是防止被破解的关键。\"\n    },\n    {\n      \"title\": \"数据保护原则\",\n      \"bullets\": [\n        \"敏感数据（如客户信息、财务数据）必须加密存储与传输\",\n        \"未经授权不得复制、下载或外传内部文件\",\n        \"使用公司指定的文件系统与共享平台\",\n        \"离开座位时务必锁屏或退出系统\",\n        \"纸质文件需归档并标注保密级别\"\n      ],\n      \"notes\": \"数据保护不仅是技术问题，更是责任与纪律的体现。\"\n    },\n    {\n      \"title\": \"信息安全应急流程\",\n      \"bullets\": [\n        \"发现可疑邮件或链接，立即报告IT安全团队\",\n        \"遭遇账户被盗，立即修改密码并通知主管\",\n        \"发现数据泄露，第一时间隔离设备并上报\",\n        \"发生网络攻击，立即断网并启动应急预案\",\n        \"所有事件需在24小时内形成初步报告\"\n      ],\n      \"notes\": \"及时响应是控制风险的关键，每个员工都应熟悉应急流程。\"\n    },\n    {\n      \"title\": \"总结与行动呼吁\",\n      \"bullets\": [\n        \"信息安全是每个人的责任\",\n        \"从今天起，养成安全习惯\",\n        \"定期参加安全培训与演练\",\n        \"发现隐患立即上报，共同守护企业安全\",\n        \"安全意识每日提升，企业才能持续发展\"\n      ],\n      \"notes\": \"安全不是一蹴而就，而是日积月累的日常行为。让我们从现在开始，共同构建安全防线。\"\n    }\n  ]\n}",
+      "latency": 7.73,
+      "error": ""
+    },
+    {
+      "id": "h049",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"xlsx\",\n  \"filename\": \"员工培训记录表\",\n  \"sheets\": [\n    {\n      \"name\": \"培训安排\",\n      \"title\": \"培训安排记录\",\n      \"headers\": [\"员工姓名\", \"培训主题\", \"培训时间\", \"培训地点\", \"培训讲师\"],\n      \"rows\": [\n        [\"张伟\", \"沟通技巧提升\", \"2024-03-15\", \"公司总部A楼301\", \"李明\"],\n        [\"王芳\", \"项目管理基础\", \"2024-03-20\", \"总部B楼402\", \"陈静\"],\n        [\"刘洋\", \"数据分析入门\", \"2024-03-25\", \"总部C楼503\", \"赵磊\"],\n        [\"孙婷\", \"团队协作与领导力\", \"2024-03-30\", \"总部D楼604\", \"周涛\"],\n        [\"吴磊\", \"办公软件高效使用\", \"2024-04-05\", \"总部E楼705\", \"黄丽\"]\n      ],\n      \"widths\": [12, 16, 14, 16, 14]\n    },\n    {\n      \"name\": \"考核成绩\",\n      \"title\": \"培训考核成绩记录\",\n      \"headers\": [\"员工姓名\", \"培训主题\", \"考核分数\", \"考核等级\", \"考核日期\"],\n      \"rows\": [\n        [\"张伟\", \"沟通技巧提升\", 89, \"优秀\", \"2024-03-16\"],\n        [\"王芳\", \"项目管理基础\", 92, \"优秀\", \"2024-03-21\"],\n        [\"刘洋\", \"数据分析入门\", 78, \"良好\", \"2024-03-26\"],\n        [\"孙婷\", \"团队协作与领导力\", 95, \"优秀\", \"2024-03-31\"],\n        [\"吴磊\", \"办公软件高效使用\", 84, \"良好\", \"2024-04-06\"]\n      ],\n      \"widths\": [12, 16, 10, 12, 14]\n    }\n  ]\n}",
+      "latency": 5.6,
+      "error": ""
+    },
+    {
+      "id": "h050",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"html\",\n  \"filename\": \"校园科技节邀请函\",\n  \"title\": \"校园科技节邀请函\",\n  \"html\": \"<!DOCTYPE html>\\n<html lang=\\\"zh\\\">\\n<head>\\n<meta charset=\\\"UTF-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1.0\\\">\\n<title>校园科技节邀请函</title>\\n<style>\\nbody {\\n  font-family: 'Microsoft YaHei', sans-serif;\\n  background: linear-gradient(135deg, #f0f8ff, #e0f2f1);\\n  margin: 0;\\n  padding: 0;\\n  color: #333;\\n  line-height: 1.6;\\n}\\n.container {\\n  max-width: 800px;\\n  margin: 40px auto;\\n  padding: 30px;\\n  background: white;\\n  border-radius: 15px;\\n  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);\\n  text-align: center;\\n}\\n.header {\\n  font-size: 2.5em;\\n  color: #2c3e50;\\n  margin-bottom: 10px;\\n  font-weight: bold;\\n}\\n.subtitle {\\n  font-size: 1.2em;\\n  color: #7f8c8d;\\n  margin-bottom: 20px;\\n}\\n.content {\\n  font-size: 1.1em;\\n  margin: 20px 0;\\n  color: #555;\\n}\\n.button {\\n  display: inline-block;\\n  padding: 12px 24px;\\n  background: #3498db;\\n  color: white;\\n  text-decoration: none;\\n  border-radius: 8px;\\n  font-size: 1.1em;\\n  margin: 20px 10px;\\n  transition: background 0.3s;\\n}\\n.button:hover {\\n  background: #2980b9;\\n}\\n.footer {\\n  margin-top: 30px;\\n  font-size: 0.9em;\\n  color: #999;\\n  border-top: 1px solid #eee;\\n  padding-top: 15px;\\n}\\n</style>\\n</head>\\n<body>\\n<div class=\\\"container\\\">\\n  <div class=\\\"header\\\">校园科技节</div>\\n  <div class=\\\"subtitle\\\">2024年秋季科技盛宴，等你来参与！</div>\\n  <div class=\\\"content\\\">\\n    欢迎各位同学参加即将于2024年10月18日举办的校园科技节！本次活动将汇聚人工智能、机器人、编程、3D打印等前沿科技项目，为同学们提供一个展示创意、交流学习的绝佳平台。\\n  </div>\\n  <div class=\\\"content\\\">\\n    活动时间：2024年10月18日（星期五）14:00-18:00\\n  </div>\\n  <div class=\\\"content\\\">\\n    活动地点：学校科技楼一楼多功能厅\\n  </div>\\n  <div class=\\\"content\\\">\\n    无论你是科技爱好者，还是刚刚接触编程，这里都将为你打开一扇通往未来的大门。\\n  </div>\\n  <a href=\\\"https://example.com\\\" class=\\\"button\\\">立即报名</a>\\n  <div class=\\\"footer\\\">\\n    &copy; 2024 校园科技节组委会 版权所有\\n  </div>\\n</div>\\n</body>\\n</html>\"\n}",
+      "latency": 9.16,
+      "error": ""
+    },
+    {
+      "id": "h051",
+      "category": "office",
+      "passed": true,
+      "reason": "",
+      "reply": "{\n  \"type\": \"md\",\n  \"filename\": \"产品需求评审会议纪要\",\n  \"title\": \"产品需求评审会议纪要\",\n  \"content\": \"# 产品需求评审会议纪要\\n\\n## 会议基本信息\\n- 会议时间：2024年4月5日 14:00-15:30\\n- 会议地点：公司总部 301 会议室\\n- 会议主题：新版本「智能办公助手」功能需求评审\\n- 会议主持人：张伟（产品总监）\\n- 会议记录人：李娜（产品经理）\\n- 参会人员：\\n  - 王磊（技术负责人）\\n  - 陈芳（设计负责人）\\n  - 刘洋（市场部）\\n  - 赵敏（运营负责人）\\n\\n## 讨论内容摘要\\n1. **核心功能确认**：团队一致认为「智能日程规划」和「自动会议纪要生成」是本次版本的核心功能，需优先开发。\\n2. **用户场景分析**：市场部反馈，超过 70% 的用户希望系统能根据工作内容自动生成会议纪要，减少人工整理时间。\\n3. **技术可行性评估**：技术负责人确认，基于现有 NLP 模型，会议纪要生成功能在性能和准确率上可实现，但需优化语义理解能力。\\n4. **用户体验设计**：设计负责人提出，界面应简化操作流程，增加「一键生成」按钮，并提供可编辑的纪要草稿。\\n5. **优先级排序**：技术团队建议将「智能日程规划」列为 MVP 阶段核心功能，后续迭代加入「跨平台同步」和「语音输入支持」。\\n\\n## 讨论结论\\n- 会议达成一致，正式将「智能日程规划」和「自动会议纪要生成」纳入本版本开发计划。\\n- 功能开发需在 6 周内完成原型设计与技术验证，确保在下季度产品发布前完成。\\n- 市场部将配合开展用户调研，收集更多真实使用场景反馈，用于后续功能优化。\\n\\n## 待办事项\\n| 事项 | 责任人 | 截止时间 | 状态 |\\n|------|--------|----------|------|\\n| 完成功能原型设计 | 陈芳 | 2024-04-15 | 待办 |\\n| 编写技术方案文档 | 王磊 | 2024-04-10 | 待办 |\\n| 组织用户调研并整理反馈 | 刘洋 | 2024-04-20 | 待办 |\\n| 制定详细开发计划与排期 | 张伟 | 2024-04-12 | 待办 |\\n| 安排内部测试与评审会 | 赵敏 | 2024-04-25 | 待办 |\\n\\n> 本纪要将作为产品开发的正式依据，所有成员需在会后 24 小时内确认并签字。\"\n}",
+      "latency": 8.6,
+      "error": ""
+    }
+  ]
+}

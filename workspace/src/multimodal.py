@@ -22,7 +22,7 @@ from pathlib import Path
 WORKSPACE = Path(__file__).resolve().parents[1]
 UPLOAD_DIR = WORKSPACE / "memory" / "uploads"
 META_FILE = UPLOAD_DIR / "meta.json"
-VENDOR_DIR = WORKSPACE / "cache" / "vendor"
+VENDOR_DIR = WORKSPACE / "cache" / "ocr_vendor"
 
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 MAX_PIXELS = 40_000_000
