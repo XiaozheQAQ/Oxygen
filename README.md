@@ -14,16 +14,10 @@
 | v2 训练数据 | 原安全数据 2,867 条 + 新增通用语料 211 条 = 3,078 行；带回复监督 831 行（旧教师 620 + 通用 211） |
 | v2 训练配置 | 2 epoch 计划，最优为 epoch 1（193 step）；batch 16，micro 4，lr 1e-4，max_len 640，梯度检查点，bfloat16，seed 4242 |
 | v2 NF4 校准 | 温度 1.3759（开发集拟合，`exports/oxygen4b/calibration.json`） |
-| v2 部署产物 | `workspace/exports/oxygen4b/gguf/oxygen-4b-Q8_0.gguf`，4,280,403,328 字节，SHA-256 `106ba775015884eb485964cfd08087ee23046a9c8ca095a824b1364e48567956` |
-| v2 参考中间产物 | `workspace/exports/oxygen4b/gguf/oxygen-4b-f16.gguf`，8,051,283,328 字节，SHA-256 `cc9a7ca39c09d2877dd8a7e7792195e69744f9c055adaf7fa308d332692beb51` |
-| v2 GGUF 校准 | 温度 1.4125，开发集 189 条原始五码概率拟合；`exports/oxygen4b/gguf/calibration.json` |
 | v2 训练资源 | 显存峰值 4,289 MiB；训练阶段作业提交内存观测约 21.4 GB/32 GB；训练耗时约 1000 秒 |
-| v1 基线产物 | `exports/oxygen/gguf/oxygen-1.7b-Q8_0.gguf`（1,834,426,144 字节，SHA-256 `99a606d63979391f5e803e01bab1bd9213497ee0a930e07efd775fb05d6c7bde`）及 NF4 适配器保留 |
 | 通用语料种子 | `workspace/src/build_corpus.py`，239 条通过校验；训练 211 / 开发 28；标签 ALLOW 213、CHITCHAT_OR_OOV 26 |
 | 智能体语料 | `workspace/src/build_office_corpus.py`，179 条种子；教师生成通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条；按 127 训练 / 26 开发切分；混入 120 条通用回放后训练集 247 行 |
-| 办公版模型（旧版保留） | `workspace/exports/oxygen4b_office/gguf/oxygen-4b-office-Q8_0.gguf`，4,280,403,328 字节，SHA-256 `09d33541f779467de8778fe8225a7fe9a2da015e186aa3d339b5d81172eeb5de`；适配器在 `exports/oxygen4b_office/adapter` |
-| 办公训练配置（旧版） | QLoRA r16/alpha32，q/k/v/o，11.8M 可训练；max_len 2304，batch 8，lr 1e-4，2 epoch 66 step，最优 epoch 2（dev NLL 0.3342），约 719 秒，显存峰值 5765 MiB |
-| 智能体版模型 | `workspace/exports/oxygen4b_agent/gguf/oxygen-4b-agent-Q8_0.gguf`，4,280,403,328 字节，SHA-256 `343608d54882d02e70012eb90d3a595f41d2d6c5e94a4b6d017b05008c7babf5`；适配器在 `exports/oxygen4b_agent/adapter` |
+| 智能体版模型 | `workspace/exports/oxygen4b_agent/gguf/oxygen-4b-agent-Q8_0.gguf`，4,280,403,328 字节，SHA-256 `343608d54882d02e70012eb90d3a595f41d2d6c5e94a4b6d017b05008c7babf5`；适配器在 `exports/oxygen4b_agent/adapter`（2026-12 清理：v1 1.7B、v2 小百科、旧办公版与 v2/v2b 实验模型已删除释放约 57 GB，仅保留智能体版与原版对照 `models/teacher/Qwen3-4B-Instruct-2507-Q4_K_M.gguf`；智能体版可用适配器 + `models/student4b` 重新导出） |
 | 智能体训练配置 | QLoRA r16/alpha32，q/k/v/o，11.8M 可训练（0.2924%）；max_len 1536，batch 4，lr 1e-4，2 epoch 124 step，dev NLL 0.3176 → 0.3051；约 714 秒，显存峰值 4741 MiB |
 | Web Agent | `chat.bat` + `workspace/src/webapp.py` + `workspace/web/{index.html,app.js,style.css}` + `src/office_tools.py`；文件输出到 `workspace/outputs/`（不入库） |
 
@@ -70,7 +64,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 - 对话区：流式输出、Markdown 安全渲染、生成进度提示、文件下载卡片与联网来源卡片；短追问（如“游戏呢)”）会直接复用上一份文件。代码块从流式输出开始即带深色主题样式，左上角显示语言标签，右上角提供复制按钮（带成功/失败反馈）；历史消息同样适用。流式期间按动画帧节流重绘并禁用代码块入场动画重放，消除样式抽搐；完成后恢复一次性入场动画。
 - 多模态增强：输入框左侧提供图片与麦克风按钮，支持点击上传、粘贴（Ctrl+V）与拖拽图片（最多 4 张，单张 ≤12 MB，PNG/JPG/WEBP/GIF/BMP）；输入框上方显示缩略图与本地 OCR 识别进度（如“已识别 2 行文字”），发送后用户消息与历史记录保留可点击缩略图，点击打开灯箱预览并支持 Esc / 点击遮罩关闭。后端 `src/multimodal.py` 在本地执行中文/英文/代码截图 OCR，把识别文本与图片元数据注入提示词，同时保留用户原始消息文字；支持只发图片提问。每条助手回复附带“朗读”按钮（浏览器 `speechSynthesis`，中文语音，可随时停止），麦克风按钮使用 Web Speech API 进行中文语音输入（Chrome / Edge 体验最佳，不支持时给出明确提示）。所有图片与识别元数据仅保存在本机 `workspace/memory/uploads/`。
 - 本地文件入口：收在右上角文件夹按钮中，默认根目录为 `workspace/work`，支持列目录、读取、新建目录/文本文件、覆盖保存（确认后自动生成带时间戳的 `.bak-*` 备份）和下载；拒绝目录穿越、绝对路径和系统敏感根目录，不提供删除/重命名/递归操作。写入使用 UTF-8 字节以保持跨平台换行一致。
-- 模型选择：`Oxygen 4B 智能体版 Q8_0`（默认）、`Oxygen 4B 办公版 Q8_0`、`Oxygen 4B 小百科 Q8_0`、`Oxygen 1.7B 小百科 Q8_0`、`Qwen3-4B-Instruct-2507 原版 Q4_K_M`；切换会重启自带 llama-server 并保留对话上下文，选择写入 `workspace/memory/web_settings.json`。
+- 模型选择：`Oxygen 4B 智能体版 Q8_0`（默认）与 `Qwen3-4B-Instruct-2507 原版 Q4_K_M`（对照）；切换会重启自带 llama-server 并保留对话上下文，选择写入 `workspace/memory/web_settings.json`。旧办公版 / 小百科 / 1.7B 模型已删除释放空间。
 - 对话历史与持久记忆保存到 `workspace/memory/web_history.json`（最近 20 轮，含生成的文件卡片）；"新建对话"清空历史。
 - 安全边界：Web 服务仅监听 127.0.0.1，无系统操作工具；联网搜索模式会访问公开 http/https 网页，已拦截 localhost、回环、私网、链路本地和保留地址，网页读取限制体积与超时；输出下载只允许 `.docx/.pptx/.xlsx/.md/.html/.zip` 且按附件下载；生成文件保存到 `workspace/outputs/`。HTML 导出保留页面/游戏所需的脚本、事件属性与 CDN，仅移除 iframe/object/embed 与自动跳转 meta；打开生成的 HTML 前请确认内容来源。
 
@@ -102,7 +96,7 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 
 ### 智能体模型训练与评测
 
-`src/build_office_corpus.py` 用 4B 量化教师生成 179 条办公/编码/QA 指令，经 `office_tools.parse_spec` 校验通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条，按 127 训练 / 26 开发切分；`src/train_office.py` 混入 120 条通用回放，共 247 行训练，采用 NF4 QLoRA（r16，q/k/v/o，max_len 1536，batch 4，2 epoch 124 step）以缩短上下文避免主机内存换页。第 1 轮 dev NLL 0.3176，第 2 轮 0.3051 最优并保存；导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 流程，得到 `oxygen-4b-agent-Q8_0.gguf`（4.28 GB）。旧办公版模型与适配器继续保留，可在网页端切换。
+`src/build_office_corpus.py` 用 4B 量化教师生成 179 条办公/编码/QA 指令，经 `office_tools.parse_spec` 校验通过 153 条（docx 34、pptx 34、xlsx 30、md 10、html 4、zip 4、code 30、qa 7），拒绝 26 条，按 127 训练 / 26 开发切分；`src/train_office.py` 混入 120 条通用回放，共 247 行训练，采用 NF4 QLoRA（r16，q/k/v/o，max_len 1536，batch 4，2 epoch 124 step）以缩短上下文避免主机内存换页。第 1 轮 dev NLL 0.3176，第 2 轮 0.3051 最优并保存；导出沿用逐层反量化到 CPU 合并、转 F16、量化 Q8_0 流程，得到 `oxygen-4b-agent-Q8_0.gguf`（4.28 GB）。旧办公版模型已删除（训练配置记录于 `eval/training_office.json`）。
 
 - 自动化校验（`workspace/tests/`）：`test_office_tools.py` 覆盖解析修复、Markdown/HTML/ZIP 导出、HTML 脚本保留、ZIP 路径展平与 docx/pptx/xlsx 导出；`test_work_api.py` 覆盖目录创建、读写、覆盖确认、备份与路径越界；`test_web_helpers.py` 覆盖自然语言类型判断、追问复用上一文件、HTML/Markdown 代码块恢复与 ZIP 文件名核对；`test_web_tools.py` 覆盖 URL 安全校验、搜索上下文、CDN 注入与代码语法检查；`test_multimodal.py` 覆盖图片校验、OCR、多模态上下文与历史附件清洗；`test_agent_web.py` 与 `test_multimodal_e2e.py` 为需先启动 Web 服务的端到端回归；`webapp-ui/check_mui.mjs`（node + headless Chrome CDP）覆盖 MUI 界面挂载、流式代码块、图片上传 OCR、灯箱、语音输入与工作目录面板。
 - 本次统一入口端到端实测（`python tests/test_agent_web.py`，日志在 `workspace/logs/e2e_mui_agent.log`，不入库）：MUI 新界面经 headless Chrome CDP 实测通过（模型列表 5 项、欢迎卡片 4 张、流式 Python 代码块含语言标签与复制、图片上传 OCR 2 行、图片问答 1280、语音输入写入输入框、灯箱开关、工作目录面板）；自然语言自动分类编码约 2.3 秒、Markdown 约 5.0 秒、贪吃蛇 HTML 约 25.4 秒（8192 上下文、含游戏完整性校验，产物通过全部要素检查）、ZIP 约 30.0 秒、联网搜索约 14.9 秒并返回 6 个来源；追问“游戏呢)”复用上一份 HTML 约 0.02 秒；流式代码块实测 `animationName:none` 无抽搐，结束后恢复一次性入场动画；工作目录读写、覆盖确认、时间戳备份、越界 400 拦截全部通过。
@@ -123,13 +117,13 @@ v2 采用 `src/train4b.py`：NF4 QLoRA，LoRA 目标为注意力四投影 q/k/v/
 | v2b×0.5 强度合并 | — | 46/51 (90.2%) | 逻辑 6/6，但办公 JSON 掉 2 题 |
 | v2b×0.25 强度合并 | 44/46 (95.7%) | 47/51 (92.2%) | 数学 16/16、逻辑 5/6，办公 7/8 |
 
-结论：574 条小样本 SFT 无法超越 4B 基座的推理能力，两次全量训练均造成推理退化（逻辑题最高 0/6），降低学习率与适配强度只能逐步逼近基线；×0.25 合并在数学与逻辑上超过基线但办公 JSON 纪律退化，总分持平不构成替换依据。**网页端继续部署基线模型**；v2/v2b 适配器与合并产物保留在 `exports/oxygen4b_agent_v2*`（不入库）供后续研究。训练数据 `data/agent_train_v2.jsonl`（574 条，含办公全量、通用多轮回放、经过验证的数学/逻辑/事实/指令/代码样本，代码样本均先在本机执行断言通过）与 `data/agent_dev_v2.jsonl`（28 条）已入库，可复用。
+结论：574 条小样本 SFT 无法超越 4B 基座的推理能力，两次全量训练均造成推理退化（逻辑题最高 0/6），降低学习率与适配强度只能逐步逼近基线；×0.25 合并在数学与逻辑上超过基线但办公 JSON 纪律退化，总分持平不构成替换依据。**网页端继续部署基线模型**；v2/v2b 实验产物已删除释放空间，评测结论与训练数据保留在 `eval/` 与 `data/`。训练数据 `data/agent_train_v2.jsonl`（574 条，含办公全量、通用多轮回放、经过验证的数学/逻辑/事实/指令/代码样本，代码样本均先在本机执行断言通过）与 `data/agent_dev_v2.jsonl`（28 条）已入库，可复用。
 
 基线高难基准仅剩 4 个失分点：钟面追及角度题（h005）、三值逻辑题的末行作答纪律（h019）、Python `len('你好')` 字符计数（h029）、要点中保留"远程"关键词（h039）；修复它们需要更强的推理数据（如 CoT 蒸馏或更大教师），而非简单的格式 SFT。
 
 ## 命令行小百科全书对话
 
-仓库根目录 `chat.cmd` 双击或终端运行即可；也可在 `workspace` 下执行 `python -B src/chat.py`。默认使用百科模式与 Oxygen 4B 小百科 Q8_0，系统提示词为中文小百科助手，回答默认 150 到 400 字、流式输出、回复上限 512 tokens、prompt 上限 2048 tokens、上下文 4096、温度 0.3。若默认端口 18080 已被其他实例占用，程序会自动改用后续空闲端口并自行管理该服务，退出时关闭自启服务。
+仓库根目录 `chat.cmd` 双击或终端运行即可；也可在 `workspace` 下执行 `python -B src/chat.py`。默认使用 Oxygen 4B 智能体版 Q8_0，系统提示词为中文小百科助手，回答默认 150 到 400 字、流式输出、回复上限 512 tokens、prompt 上限 2048 tokens、上下文 4096、温度 0.3。若默认端口 18080 已被其他实例占用，程序会自动改用后续空闲端口并自行管理该服务，退出时关闭自启服务。
 
 程序是只读本地助手：只有文本对话与本地推理，不调用工具，不读写用户文件，仅与本地 llama-server 通信。
 

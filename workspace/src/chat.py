@@ -81,13 +81,9 @@ def available_models():
         dict(key="agent4b", name="Oxygen 4B 智能体版 Q8_0",
              path=WORK / "exports/oxygen4b_agent/gguf/oxygen-4b-agent-Q8_0.gguf",
              tokenizer=BASE_4B, desc="办公格式 + 编码特调, 兼顾知识问答"),
-        dict(key="4b", name="Oxygen 4B 小百科 Q8_0", path=WORK / "exports/oxygen4b/gguf/oxygen-4b-Q8_0.gguf",
-             tokenizer=BASE_4B, desc="推荐: 知识面更广, 回答更详细"),
-        dict(key="1.7b", name="Oxygen 1.7B 小百科 Q8_0", path=WORK / "exports/oxygen/gguf/oxygen-1.7b-Q8_0.gguf",
-             tokenizer=BASE_17B, desc="轻量快速, 资源占用低"),
         dict(key="qwen4b", name="Qwen3-4B-Instruct-2507 原版 Q4_K_M",
              path=WORK / "models/teacher/Qwen3-4B-Instruct-2507-Q4_K_M.gguf",
-             tokenizer=BASE_4B, desc="通用原版, 体积较小"),
+             tokenizer=BASE_4B, desc="原版对照模型"),
     ]
     return [e for e in raw if Path(e["path"]).exists()]
 
