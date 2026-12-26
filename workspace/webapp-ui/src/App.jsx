@@ -1092,7 +1092,11 @@ function MessageRow({ m, speakingId, onSpeak, onBubbleClick, scheduleScroll }) {
   }, [m.text, m.files, m.sources, streaming, scheduleScroll]);
 
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', flexDirection: isUser ? 'row-reverse' : 'row' }}>
+    <Stack
+      direction="row"
+      className={'msg-row ' + (isUser ? 'user' : 'assistant')}
+      sx={{ alignItems: 'flex-start', flexDirection: isUser ? 'row-reverse' : 'row', gap: '10px' }}
+    >
       <Avatar2 role={m.role} />
       <Box sx={{ maxWidth: { xs: '90%', md: '74%' }, minWidth: 0 }}>
         <Box

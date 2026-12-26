@@ -171,6 +171,21 @@ console.log('MM', JSON.stringify(mmFinal));
 if (!mmFinal.userImgs || !mmFinal.speak) throw new Error('mm render incomplete');
 if (!mmFinal.lastText.includes('1280')) throw new Error('mm answer wrong: ' + mmFinal.lastText);
 
+// avatar-to-bubble gap must be visible in both directions
+const gaps = await evaluate(`(() => {
+  function gapOf(sel) {
+    const row = document.querySelector(sel);
+    if (!row || row.children.length < 2) return null;
+    const a = row.children[0].getBoundingClientRect();
+    const b = row.children[1].getBoundingClientRect();
+    return sel.includes('user') ? Math.round(a.left - b.right) : Math.round(b.left - a.right);
+  }
+  return { user: gapOf('.msg-row.user'), assistant: gapOf('.msg-row.assistant') };
+})()`);
+console.log('AVATAR_GAP', JSON.stringify(gaps));
+if (gaps.user === null || gaps.assistant === null) throw new Error('message rows not found');
+if (gaps.user < 8 || gaps.assistant < 8) throw new Error('avatar gap too small: ' + JSON.stringify(gaps));
+
 // --- voice input (mock) ---
 await evaluate(`(() => { const btns = Array.from(document.querySelectorAll('button')); const mic = btns.find(b => (b.getAttribute('aria-label')||'').includes('语音输入')); if (mic) mic.click(); })()`);
 await sleep(350);
